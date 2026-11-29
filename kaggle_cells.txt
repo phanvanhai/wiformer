@@ -24,6 +24,7 @@
 #   ut_har_full          full mặc định (chuẩn hoá theo mẫu, bỏ mức biên độ)        5 seed (~3.75 h)
 #   ut_har_nonorm        đầu vào = min-max toàn cục theo train (giống AMCS-TCN),
 #                        không chuẩn hoá theo mẫu (giữ mức biên độ)                5 seed (~3.75 h)
+#   ut_har_nonorm_cw     ut_har_nonorm + class weight của AMCS-TCN (Khối 3 giữ 6 lớp) seed 42 (~45 phút)
 #   ut_har_nonorm_l3_cw  ut_har_nonorm + Khối 3 3 lớp + class weight của AMCS-TCN  seed 42 (~45 phút)
 #   (ut_har_full, ut_har_nonorm: 5 seed đã chạy xong: results/v5)
 #
@@ -72,7 +73,7 @@
 
 
 # ============================== CELL 1 ==============================
-PRESET = 'ut_har_nonorm_l3_cw'   # <-- chọn 1 tên trong PRESETS bên dưới
+PRESET = 'ut_har_nonorm_cw'      # <-- chọn 1 tên trong PRESETS bên dưới
 CASE   = 0                       # <-- chỉ cho preset sshar_*: fold 0..4 (UT_HAR bỏ qua)
 PREV_RESULTS = ''                # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 
@@ -89,6 +90,8 @@ PRESETS = {
     # ---- UT_HAR, split có sẵn ----
     'ut_har_full':         dict(DATASET='ut_har', VARIANTS=['full'], SEEDS=[42, 3407, 1024, 2024, 0], EXTRA=''),
     'ut_har_nonorm':       dict(DATASET='ut_har', VARIANTS=['nonorm'], SEEDS=[42, 3407, 1024, 2024, 0], EXTRA=''),
+    'ut_har_nonorm_cw':    dict(DATASET='ut_har', VARIANTS=['nonorm'], SEEDS=[42],
+                                EXTRA=f'--class_weights={UT_HAR_CW}'),
     'ut_har_nonorm_l3_cw': dict(DATASET='ut_har', VARIANTS=['nonorm'], SEEDS=[42],
                                 EXTRA=f'--k3_layers=3 --class_weights={UT_HAR_CW}'),
 }
