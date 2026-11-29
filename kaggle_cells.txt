@@ -24,7 +24,9 @@
 #   DATASET = 'ut_har'; VARIANTS = ['full'];   SEEDS = [42, 3407, 1024, 2024, 0]; EXTRA = ''   (xong)
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42, 3407, 1024, 2024, 0]; EXTRA = ''   (xong)
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
-#     EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2'   (class weight của AMCS-TCN)   <- đang điền sẵn
+#     EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2'   (class weight của AMCS-TCN)   (xong)
+#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
+#     EXTRA = '--mod_drop=0'   (không modality dropout)   <- đang điền sẵn
 #   Mỗi seed ~45 phút. RUN_TAG khác nhau cho mỗi thí nghiệm (vd 'ut_har_v5_nonorm_cw').
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -71,8 +73,8 @@ SPLIT_MODE = 'user'                # sshar: user; ut_har: bỏ qua
 CASE       = 0                     # sshar: fold 0..4; ut_har: bỏ qua
 VARIANTS   = ['nonorm']
 SEEDS      = [42]
-EXTRA      = '--class_weights=1,1,0.8,1,0.8,1.5,2'
-RUN_TAG    = 'ut_har_v5_nonorm_cw'
+EXTRA      = '--mod_drop=0'
+RUN_TAG    = 'ut_har_v5_nonorm_md0'
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------
 
