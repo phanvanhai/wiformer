@@ -1,34 +1,31 @@
 ############################################################################
 # KAGGLE - WiFormer v5: 2 ô code
-#   CELL 1: chọn thí nghiệm (PRESET) + lấy code      -> CHỈ SỬA 2 DÒNG: PRESET và CASE
-#   CELL 2: chạy + tổng hợp + đóng gói Output         -> không sửa
+#   CELL 1: cấu hình + lấy code   (chỉ cần sửa phần cấu hình)
+#   CELL 2: chạy + tổng hợp + đóng gói Output   (không sửa)
 #
-# Settings: GPU T4 (hoặc P100), Internet On.
-# Add Input: SSHAR-ESP room 2 (preset sshar_*) hoặc UT_HAR (preset ut_har_*).
+# Settings: GPU T4 (hoặc P100), Internet On. Add Input: dataset SSHAR-ESP (room 2) hoặc UT_HAR,
+#   ĐÚNG với DATASET trong cấu hình.
 # Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_<RUN_TAG>.zip
 #
-# ------------------------------- PRESET ---------------------------------
-# Mỗi preset = một thí nghiệm đã chốt (dataset, biến thể, seed, tham số thêm). Danh sách đầy đủ
-# ở biến PRESETS trong CELL 1. Cell tự kiểm tra và DỪNG nếu cấu hình không hợp lệ
-# (vd. biến thể / tham số của UT_HAR mà dataset là SSHAR).
+# Train: Adam, lr 1e-3, warmup 5 epoch + cosine về 0 ở epoch 100, không dừng sớm,
+#   checkpoint = epoch có val acc cao nhất. Seed mặc định 42.
+# Chạy tiếp phiên sau: thêm Output phiên trước làm Input, đặt PREV_RESULTS (run đã xong được bỏ qua).
 #
-# SSHAR-ESP, chéo người 5 fold (thí nghiệm chính). Mỗi account chạy 1 fold: đặt CASE = 0..4.
-#   sshar_full           full                                              (~3.3 h)
-#   sshar_A              gate, wo_shape                                    (~3.5 h)
-#   sshar_B              wo_mdrop, wo_speed, shape_mean                    (~9-10 h)
-#   sshar_C              wo_order, sym_bias, no_overlap, no_win            (~9-10 h)
-#   sshar_full_seeds     full với seed 3407, 1024 (đo dao động khi train)  (~6.5 h)
-#   (5 fold x full + 9 ablation đã chạy xong: results/v5)
+# ---------------------------- CẤU HÌNH MẪU ----------------------------
+# SSHAR-ESP, chéo người 5 fold (mỗi account 1 CASE = fold 0..4):
+#   DATASET = 'sshar_esp'; SPLIT_MODE = 'user'; CASE = 0..4; SEEDS = [42]; EXTRA = ''
+#   VARIANTS = ['full']                                          (~3.3 h)
+#   VARIANTS = ['gate', 'wo_shape']                              (~3.5 h)
+#   VARIANTS = ['wo_mdrop', 'wo_speed', 'shape_mean']            (~9-10 h)
+#   VARIANTS = ['wo_order', 'sym_bias', 'no_overlap', 'no_win']  (~9-10 h)
+#   (tất cả đã chạy xong 5 fold: results/v5)
 #
-# UT_HAR, split có sẵn (X_train / X_val / X_test), CASE bị bỏ qua. 5 seed như AMCS-TCN.
-#   ut_har_full          full mặc định (chuẩn hoá theo mẫu, bỏ mức biên độ)        5 seed (~3.75 h)
-#   ut_har_nonorm        đầu vào = min-max toàn cục theo train (giống AMCS-TCN),
-#                        không chuẩn hoá theo mẫu (giữ mức biên độ)                5 seed (~3.75 h)
-#   ut_har_nonorm_cw     ut_har_nonorm + class weight của AMCS-TCN (Khối 3 giữ 6 lớp) seed 42 (~45 phút)
-#   ut_har_nonorm_l3_cw  ut_har_nonorm + Khối 3 3 lớp + class weight của AMCS-TCN  seed 42 (~45 phút)
-#   (ut_har_full, ut_har_nonorm: 5 seed đã chạy xong: results/v5)
-#
-# Thêm preset mới: thêm một dòng vào PRESETS (DATASET, VARIANTS, SEEDS, EXTRA).
+# UT_HAR (split có sẵn; SPLIT_MODE và CASE bị bỏ qua nhưng vẫn phải có biến):
+#   DATASET = 'ut_har'; VARIANTS = ['full'];   SEEDS = [42, 3407, 1024, 2024, 0]; EXTRA = ''   (xong)
+#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42, 3407, 1024, 2024, 0]; EXTRA = ''   (xong)
+#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
+#     EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2'   (class weight của AMCS-TCN)   <- đang điền sẵn
+#   Mỗi seed ~45 phút. RUN_TAG khác nhau cho mỗi thí nghiệm (vd 'ut_har_v5_nonorm_cw').
 #
 # ------------------------------ BIẾN THỂ --------------------------------
 # (python ablation.py --model=wiformer_v5 --list; kiến trúc: WiFormer_v5_Architecture.md)
@@ -40,93 +37,50 @@
 #   wo_order    Khối 3 = trung bình các khoảnh khắc
 #   sym_bias    bias Khối 3 đối xứng b[|i-j|]
 #   no_overlap  stride = W (K = 15)       no_win      một khoảnh khắc = cả chuỗi (K = 1)
-#   nonorm      CHỈ UT_HAR: --norm=none --ut_har_norm=minmax_train
+#   nonorm      CHỈ UT_HAR: đầu vào = min-max toàn cục theo train (giống AMCS-TCN), mô hình không
+#               chuẩn hoá theo mẫu (giữ mức biên độ)
 #
-# ------------------------- THAM SỐ THÊM (EXTRA) -------------------------
-# Đã nằm sẵn trong preset; chỉ dùng khi tạo preset mới. Ghi đè tham số của biến thể.
-#   --epochs=100  --batch_size=32  --lr=1e-3  --warmup_epochs=5  --patience=0 (tắt dừng sớm)
-#   --k2_layers=2 --k3_layers=6    số lớp Khối 2 / Khối 3
-#   --window=.. --stride=..        độ dài / bước khoảnh khắc (mặc định W ~ 0.3 s, stride W/2)
-#   --class_weights=auto | K số    CE có trọng số (K = số lớp của dataset: SSHAR 7, UT_HAR 7, khác thứ tự!)
-#   --epochs=2                     chạy thử nhanh
-#
-# ------------------------------ DỮ LIỆU ---------------------------------
-# SSHAR-ESP: 7 lớp (ngồi, đứng, cúi, ngã, đi, chạy, tĩnh = nằm im + phòng trống), chéo người 6:2:2
-#   fold 0: train 1,3,4,9,11,12  | val 2,10  | test 13,14
-#   fold 1: train 1,4,9,12,13,14 | val 3,11  | test 2,10
-#   fold 2: train 2,4,10,12,13,14| val 1,9   | test 3,11
-#   fold 3: train 2,3,10,11,13,14| val 4,12  | test 1,9
-#   fold 4: train 1,2,3,9,10,11  | val 13,14 | test 4,12
-# UT_HAR: 7 lớp, split có sẵn của SenseFi (chia ngẫu nhiên theo mẫu).
-# Train: Adam, lr 1e-3, warmup 5 + cosine về 0 ở epoch 100, không dừng sớm, checkpoint = val acc tốt nhất.
+# ------------------------------- EXTRA ----------------------------------
+# Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
+#   --epochs=2                       chạy thử nhanh
+#   --k3_layers=6                    số lớp Khối 3
+#   --class_weights=auto | K số      CE có trọng số (thứ tự lớp của dataset; UT_HAR khác SSHAR!)
+#   --window=.. --stride=..          độ dài / bước khoảnh khắc
 #
 # ------------------------------ KẾT QUẢ ---------------------------------
-# Mỗi run một thư mục <dataset>_<split>_<variant>[_s<seed>]:
-#   sshar_esp_user_c0_full, ut_har_official_nonorm_s3407, ...
-#   (seed 42 không có hậu tố; preset có EXTRA khác vẫn ra cùng tên thư mục -> khi tải về, giữ mỗi
-#    RUN_TAG trong một thư mục riêng để không ghi đè)
-#   config.json, metrics.json (test), history.csv, best_model.pth, summary_splits.csv,
-#   train/ val/ test/ (metrics, classification_report, confusion matrix, predictions.csv),
-#   view_contribution.json, block2/3_bias.json, rx_permutation.json, gate.json (biến thể gate)
-# Chạy tiếp phiên sau: thêm Output phiên trước làm Input, đặt PREV_RESULTS (run đã xong được bỏ qua).
+# Mỗi run một thư mục <dataset>_<split>_<variant>[_s<seed>]: sshar_esp_user_c0_full,
+#   ut_har_official_nonorm_s3407, ... (seed 42 không có hậu tố). Cùng biến thể nhưng EXTRA khác vẫn ra
+#   cùng tên thư mục -> khi tải về, giữ mỗi RUN_TAG trong một thư mục riêng.
 ############################################################################
 
 
 # ============================== CELL 1 ==============================
-PRESET = 'ut_har_nonorm_cw'      # <-- chọn 1 tên trong PRESETS bên dưới
-CASE   = 0                       # <-- chỉ cho preset sshar_*: fold 0..4 (UT_HAR bỏ qua)
-PREV_RESULTS = ''                # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
-
-UT_HAR_CW = '1,1,0.8,1,0.8,1.5,2'   # class weight của AMCS-TCN trên UT_HAR (thứ tự lớp UT_HAR)
-PRESETS = {
-    # ---- SSHAR-ESP, chéo người (mỗi account 1 CASE) ----
-    'sshar_full':          dict(DATASET='sshar_esp', VARIANTS=['full'], SEEDS=[42], EXTRA=''),
-    'sshar_A':             dict(DATASET='sshar_esp', VARIANTS=['gate', 'wo_shape'], SEEDS=[42], EXTRA=''),
-    'sshar_B':             dict(DATASET='sshar_esp', VARIANTS=['wo_mdrop', 'wo_speed', 'shape_mean'],
-                                SEEDS=[42], EXTRA=''),
-    'sshar_C':             dict(DATASET='sshar_esp', VARIANTS=['wo_order', 'sym_bias', 'no_overlap', 'no_win'],
-                                SEEDS=[42], EXTRA=''),
-    'sshar_full_seeds':    dict(DATASET='sshar_esp', VARIANTS=['full'], SEEDS=[3407, 1024], EXTRA=''),
-    # ---- UT_HAR, split có sẵn ----
-    'ut_har_full':         dict(DATASET='ut_har', VARIANTS=['full'], SEEDS=[42, 3407, 1024, 2024, 0], EXTRA=''),
-    'ut_har_nonorm':       dict(DATASET='ut_har', VARIANTS=['nonorm'], SEEDS=[42, 3407, 1024, 2024, 0], EXTRA=''),
-    'ut_har_nonorm_cw':    dict(DATASET='ut_har', VARIANTS=['nonorm'], SEEDS=[42],
-                                EXTRA=f'--class_weights={UT_HAR_CW}'),
-    'ut_har_nonorm_l3_cw': dict(DATASET='ut_har', VARIANTS=['nonorm'], SEEDS=[42],
-                                EXTRA=f'--k3_layers=3 --class_weights={UT_HAR_CW}'),
-}
-
+# ---- đường dẫn dataset (thư mục Input trên Kaggle) ----
 DATA_PATHS = {
     'sshar_esp': '/kaggle/input/datasets/phanvanhai/cmr-har-room2',   # thư mục chứa room_02/
     'ut_har':    '/kaggle/input/datasets/phanvanhai/ut-har/UT_HAR',   # chứa data/ và label/
 }
-REPO_URL = 'https://github.com/phanvanhai/wiformer.git'
-BRANCH   = 'wiformer_v5'
-MODEL    = 'wiformer_v5'
 
-# ---- cấu hình suy ra từ PRESET (không sửa) ----
-assert PRESET in PRESETS, f'PRESET "{PRESET}" không có. Chọn một trong: {list(PRESETS)}'
-P = PRESETS[PRESET]
-DATASET, VARIANTS, SEEDS, EXTRA = P['DATASET'], P['VARIANTS'], P['SEEDS'], P['EXTRA']
-SPLIT_MODE = 'user'                                   # SSHAR: chéo người; UT_HAR: bỏ qua
-RUN_TAG = PRESET + (f'_c{CASE}' if DATASET == 'sshar_esp' else '')
+REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
+BRANCH     = 'wiformer_v5'
+MODEL      = 'wiformer_v5'
 
-# ---- kiểm tra để không chạy nhầm ----
+# ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
+DATASET    = 'ut_har'              # sshar_esp | ut_har
+SPLIT_MODE = 'user'                # sshar: user; ut_har: bỏ qua
+CASE       = 0                     # sshar: fold 0..4; ut_har: bỏ qua
+VARIANTS   = ['nonorm']
+SEEDS      = [42]
+EXTRA      = '--class_weights=1,1,0.8,1,0.8,1.5,2'
+RUN_TAG    = 'ut_har_v5_nonorm_cw'
+PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
+# -------------------------------------------------------------
+
+# Kiểm tra nhanh để không chạy nhầm dataset
 if DATASET == 'sshar_esp':
-    assert CASE in (0, 1, 2, 3, 4), 'SSHAR: CASE phải là fold 0..4'
     assert 'nonorm' not in VARIANTS, 'biến thể nonorm chỉ dùng cho UT_HAR'
-    assert '--ut_har_norm' not in EXTRA, '--ut_har_norm chỉ dùng cho UT_HAR'
-    assert UT_HAR_CW not in EXTRA, 'class weight của UT_HAR không dùng cho SSHAR (khác thứ tự lớp)'
-elif DATASET == 'ut_har':
-    assert set(VARIANTS) <= {'full', 'nonorm'}, 'UT_HAR: chỉ dùng biến thể full / nonorm'
-print('=' * 70)
-print(f'PRESET   : {PRESET}')
-print(f'DATASET  : {DATASET}' + (f'   (fold CASE = {CASE})' if DATASET == 'sshar_esp' else '   (split có sẵn)'))
-print(f'VARIANTS : {VARIANTS}')
-print(f'SEEDS    : {SEEDS}')
-print(f'EXTRA    : {EXTRA or "(không)"}')
-print(f'RUN_TAG  : {RUN_TAG}')
-print('=' * 70)
+    assert '1,1,0.8,1,0.8,1.5,2' not in EXTRA, 'class weight này là của UT_HAR'
+print(f'DATASET = {DATASET} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
 
 import os, subprocess, shutil, shlex, time
 from pathlib import Path
@@ -165,12 +119,12 @@ run(['python', '-u', 'ablation.py', f'--model={MODEL}', f'--data_root={DATA_ROOT
      '--variants', *VARIANTS, '--extra', *shlex.split(EXTRA)])
 print(f'\nTotal time: {(time.time() - t0) / 3600:.2f} h')
 
-# Kiểm tra: mọi run đúng dataset của preset
+# Kiểm tra: mọi run đúng dataset
 for cfg in sorted(Path(RESULT_BASE).glob('*/config.json')):
     c = json.loads(cfg.read_text())
     flag = 'OK' if c.get('dataset') == DATASET else 'SAI DATASET!'
     print(f'[{flag}] {cfg.parent.name}: dataset={c.get("dataset")} seed={c.get("seed")} '
-          f'k3_layers={c.get("k3_layers")} class_weights={c.get("class_weights")} norm={c.get("norm")}')
+          f'class_weights={c.get("class_weights")} k3_layers={c.get("k3_layers")} norm={c.get("norm")}')
 
 # Tổng hợp (kể cả run từ phiên trước)
 for csv in sorted(Path(RESULT_BASE).glob('ablation_*.csv')):
