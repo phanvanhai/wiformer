@@ -1,15 +1,15 @@
 # WiFormer v5: nhận dạng hoạt động bằng CSI WiFi như một chuỗi khoảnh khắc, mỗi khoảnh khắc có hình dạng và tốc độ
 
-*Bản thảo nội bộ, cập nhật 2026-11-28. Dữ liệu: SSHAR-ESP (room_02), đánh giá chéo người (cross-user) 5 fold, mỗi cấu hình 1 seed. Mọi ablation đã đủ 5 fold. Các ô "(bổ sung)" sẽ điền khi có kết quả.*
+*Bản thảo nội bộ, cập nhật 2026-12-01. Dữ liệu chính: SSHAR-ESP (room_02), đánh giá chéo người (cross-user) 5 fold, mỗi cấu hình 1 seed. Mọi ablation đã đủ 5 fold. Thêm: chuyển phòng (room_02 → room_01) và UT-HAR. Các ô "(bổ sung)" sẽ điền khi có kết quả.*
 
 ---
 
 ## Tóm tắt
 
-Biên độ CSI WiFi của một hoạt động thay đổi theo ba trục: theo thời gian, giữa các subcarrier và giữa các bộ thu (RX). WiFormer v5 coi một hoạt động là **một chuỗi các khoảnh khắc ngắn** (khoảng 0.3 s). Mỗi khoảnh khắc được mô tả bằng hai thông tin bổ sung cho nhau:
+Biên độ CSI WiFi của một hoạt động thay đổi theo ba trục: theo thời gian, giữa các subcarrier và giữa các bộ thu (RX). WiFormer v5 coi một hoạt động là **một chuỗi các khoảnh khắc ngắn** (khoảng 0.3 s). Trong một khoảnh khắc, chuyển động gần như ổn định nên được mô tả rõ; thứ tự các khoảnh khắc mã hóa trình tự các pha của hành động. Mỗi khoảnh khắc được mô tả bằng hai thông tin bổ sung cho nhau:
 
-- **Hình dạng chuyển động:** mỗi kênh (RX, subcarrier) thấy chuyển động theo một cách khác nhau. Mô hình nhìn từng kênh bằng Conv1d, rồi gộp có chọn lọc bằng attention RX × subcarrier.
-- **Tốc độ chuyển động:** gần như giống nhau trên mọi kênh. Mô hình lấy phổ biên độ (cửa sổ Hann) của từng kênh rồi trung bình qua mọi kênh.
+- **Hình dạng chuyển động:** chuyển động diễn ra thế nào (tư thế, hướng, đột ngột hay từ từ). Mỗi kênh (RX, subcarrier) thấy chuyển động theo một cách khác nhau, nên mô hình nhìn từng kênh bằng Conv1d rồi gộp có chọn lọc bằng attention RX × subcarrier.
+- **Tốc độ chuyển động:** cơ thể chuyển động nhanh hay chậm. Mô hình dùng **phổ biên độ ngắn hạn** (tần số dao động của biên độ CSI, cửa sổ Hann) của từng kênh, rồi lấy trung bình qua mọi kênh.
 
 Hai mô tả được gộp tuyến tính theo từng khoảnh khắc, có modality dropout trên nhánh hình dạng. Sau đó một Transformer thời gian với bias tương đối **có dấu** đọc chuỗi khoảnh khắc theo thứ tự.
 
@@ -25,7 +25,12 @@ Mô hình có 453K tham số và khoảng 2.4 GMACs mỗi mẫu.
 - Các thành phần còn lại đóng góp 1.7–3.9 điểm.
 - Mỗi thành phần sửa đúng nhóm lỗi mà nó được thiết kế để sửa, và hầu hết lợi ích nằm ở các hành động tại chỗ có cùng tư thế (ngồi / đứng / ngã).
 
-**Phân tích lỗi:** khoảng một nửa lỗi còn lại là "chạy → đi" của ba người. Phổ tốc độ cho thấy những người này chạy gần như với tốc độ đi bộ, nên đây là giới hạn của dữ liệu và của việc tổng quát hóa sang người mới, không phải của kiến trúc.
+**Phân tích lỗi:** khoảng một nửa lỗi còn lại là "chạy → đi" của ba người. Phổ biên độ cho thấy những người này chạy gần như với tốc độ đi bộ, nên đây là giới hạn của dữ liệu và của việc tổng quát hóa sang người mới, không phải của kiến trúc.
+
+**So sánh và tổng quát hóa:**
+- Cùng chuẩn hóa, WiFormer hơn AMCS-TCN 19.1 điểm (92.90 so với 73.83 %).
+- Khi đưa mô hình sang **một phòng khác** mà không train lại, với người và phòng đều mới, WiFormer đạt 83.2 %, so với 63.0 % của AMCS-TCN. Cả hai giảm khoảng 10 điểm, và lợi thế của WiFormer vẫn giữ khoảng 20 điểm.
+- Trên UT-HAR (chia ngẫu nhiên), cùng chuẩn hóa thì hai mô hình chỉ chênh 1–2 điểm. Còn bỏ hay giữ mức biên độ tĩnh làm chênh khoảng 23 điểm, nên split ngẫu nhiên thưởng cho lối tắt này và không phân biệt được kiến trúc.
 
 ---
 
@@ -34,8 +39,8 @@ Mô hình có 453K tham số và khoảng 2.4 GMACs mỗi mẫu.
 Nhận dạng hoạt động bằng WiFi (WiFi sensing) dùng thông tin trạng thái kênh (CSI) mà bộ thu đo được trên từng subcarrier. Khi người chuyển động, các đường phản xạ thay đổi, nên biên độ CSI dao động. Tín hiệu này có ba đặc điểm khiến bài toán khó:
 
 1. **Mỗi kênh nhìn một phiên bản khác của cùng một chuyển động.** Biên độ và pha của dao động phụ thuộc vào vị trí RX và tần số subcarrier. Một số kênh rất nhạy, một số gần như không thấy gì.
-2. **Tốc độ chuyển động lại là đại lượng chung.** Tần số Doppler do cơ thể gây ra gần như giống nhau trên mọi kênh, chỉ khác về cường độ.
-3. **Hành động là một diễn biến theo thời gian.** Nhiều cặp hành động có cùng các tư thế nhưng khác thứ tự, ví dụ ngồi xuống và đứng lên, hoặc khác tốc độ, ví dụ ngồi xuống và ngã.
+2. **Tốc độ chuyển động lại là đại lượng chung.** Khi độ dài đường phản xạ thay đổi, biên độ CSI dao động với tần số tỉ lệ với tốc độ thay đổi đó (mô hình CSI-speed của CARM). Tần số dao động này gần như giống nhau trên mọi kênh, chỉ khác về cường độ.
+3. **Hành động là một diễn biến theo thời gian.** Một hành động gồm nhiều pha ngắn nối tiếp nhau. Nhiều cặp hành động có cùng các tư thế nhưng khác trình tự, ví dụ ngồi xuống và đứng lên, hoặc khác nhịp độ, ví dụ ngồi xuống và ngã.
 
 Các mô hình học sâu phổ biến cho CSI thường coi dữ liệu là ảnh hoặc chuỗi đa kênh, và xử lý mọi kênh theo cùng một cách. WiFormer v5 đi theo hướng ngược lại: tách thông tin **riêng của từng kênh** (hình dạng) khỏi thông tin **chung của mọi kênh** (tốc độ), và xử lý mỗi loại theo cách phù hợp với bản chất của nó.
 
@@ -43,12 +48,12 @@ Các mô hình học sâu phổ biến cho CSI thường coi dữ liệu là ả
 
 1. **Biểu diễn "khoảnh khắc hai nhánh".** Mỗi khoảnh khắc ngắn có hai nhánh:
    - nhánh hình dạng: Conv1d trên từng kênh, rồi attention RX × subcarrier với bias tương đối, bất biến khi hoán vị RX;
-   - nhánh tốc độ: phổ Hann trung bình qua mọi kênh.
+   - nhánh tốc độ: phổ biên độ ngắn hạn (cửa sổ Hann), trung bình qua mọi kênh.
 
    Hai nhánh gộp tuyến tính theo từng khoảnh khắc.
 2. **Modality dropout để cân bằng hai nhánh** có kích thước chênh nhau khoảng 70 lần. So sánh với cách gộp bằng cổng vô hướng cho thấy cổng bị "sập" về nhánh nhỏ hơn, còn gộp tuyến tính kèm dropout dùng được cả hai nhánh.
 3. **Transformer thời gian với bias tương đối có dấu.** Bias học được nghiêng hẳn về một hướng thời gian, nhất quán trên cả 5 fold. Bỏ thông tin hướng làm tăng gần gấp đôi lỗi ở các hành động tại chỗ.
-4. **Đánh giá chéo người nghiêm ngặt và phân tích lỗi chi tiết.** Đánh giá gồm 5 fold, McNemar gộp, và phân tích theo nhóm hành động, theo người, theo phổ tốc độ. Phân tích chỉ ra rằng lỗi chính còn lại là do khác biệt giữa người.
+4. **Đánh giá chéo người và chuyển phòng, kèm phân tích lỗi chi tiết.** Đánh giá gồm 5 fold, McNemar gộp, phân tích theo nhóm hành động, theo người và theo phổ biên độ. Chuyển sang phòng khác mà không train lại cho thấy lợi thế của kiến trúc được giữ nguyên. Phân tích chỉ ra rằng lỗi chính còn lại là do khác biệt giữa người, và khi đổi phòng thì do đặc trưng tốc độ bị dịch theo phòng.
 
 ## 2. Các nghiên cứu liên quan
 
@@ -114,7 +119,19 @@ Bước 3 cân bằng giữa các RX nhưng giữ nguyên độ mạnh tương �
 
 ### 3.3 Khoảnh khắc
 
-Chuỗi được chia thành K = 30 khoảnh khắc dài W = 64 mẫu (0.32 s), chồng nhau 50 %. W là lũy thừa của 2 gần nhất với 0.3·fs. Độ dài này đủ ngắn để mỗi khoảnh khắc gần như chỉ chứa một pha của hành động, và đủ dài để có phổ với bước 3.125 Hz.
+Chuỗi được chia thành K = 30 khoảnh khắc dài W = 64 mẫu (0.32 s), chồng nhau 50 %. W là lũy thừa của 2 gần nhất với 0.3·fs.
+
+**Vì sao chia khoảnh khắc:**
+- Một hành động là chuỗi các pha ngắn. Ví dụ ngồi xuống gồm thẳng người, hạ người, rồi ngồi yên.
+- Trong một khoảnh khắc khoảng 0.3 s, chuyển động gần như ổn định nên mô tả được rõ:
+  - hình dạng: biên độ tăng hay giảm, đột ngột hay từ từ;
+  - tốc độ: phổ biên độ đo trong đoạn ngắn thì rõ nét, còn đo trên cả 5 s thì các tốc độ khác nhau bị trộn lẫn.
+- Đọc chuỗi khoảnh khắc theo thứ tự (Khối 3) thì phân biệt được các hành động có cùng các pha nhưng khác trình tự hoặc khác nhịp độ.
+- Độ dài 0.32 s đủ ngắn để mỗi khoảnh khắc gần như chỉ chứa một pha, và đủ dài để có phổ với bước 3.125 Hz.
+
+Ablation xác nhận lập luận này. Không chia khoảnh khắc (`no_win`) mất 6.2 điểm, bỏ thứ tự (`wo_order`) mất 7.9 điểm, và trong cả hai trường hợp lỗi ngồi ↔ đứng tăng khoảng 5 lần.
+
+Ngược lại, giả thuyết "kênh nhạy thay đổi theo từng khoảnh khắc" chỉ được dữ liệu ủng hộ yếu (mục 5.5). Kênh nhạy khác nhau chủ yếu **giữa các mẫu**, theo vị trí và hướng của người, hơn là giữa các khoảnh khắc trong cùng một mẫu.
 
 ### 3.4 Nhánh hình dạng
 
@@ -132,7 +149,9 @@ Trọng số dùng chung cho mọi kênh và mọi khoảnh khắc.
 
 Mô hình không dùng embedding vị trí tuyệt đối và không có danh tính RX, nên **đầu ra bất biến khi hoán vị RX**. Điều này hợp lý vì vị trí đặt RX thay đổi theo phòng. Đầu ra tại CLS là `h_k`.
 
-### 3.5 Nhánh tốc độ
+### 3.5 Nhánh tốc độ: phổ biên độ ngắn hạn
+
+Nhánh này **không tính Doppler**, vì Doppler cần pha CSI. Nó dùng phổ của chính chuỗi biên độ trong từng khoảnh khắc, tức phổ STFT của biên độ. Khi độ dài đường phản xạ thay đổi, biên độ CSI dao động với tần số tỉ lệ với tốc độ thay đổi đó (mô hình CSI-speed, CARM). Vì vậy phổ biên độ phản ánh **tốc độ** chuyển động, nhưng không có dấu (không phân biệt lại gần hay ra xa).
 
 Với mỗi đoạn (r, s, k):
 - trừ trung bình của đoạn;
@@ -141,7 +160,7 @@ Với mỗi đoạn (r, s, k):
 
 Phổ sau đó được **lấy trung bình qua mọi (r, s)** rồi chiếu Linear(32 → D) thành `a_k`.
 
-**Lý do lấy trung bình:** tần số Doppler do tốc độ cơ thể gây ra là chung cho mọi kênh. Trung bình qua 168 kênh giảm nhiễu mà không mất thông tin tốc độ.
+**Lý do lấy trung bình:** tần số dao động biên độ do tốc độ cơ thể gây ra là chung cho mọi kênh. Trung bình qua 168 kênh giảm nhiễu mà không mất thông tin tốc độ.
 
 **Lý do dùng Hann:**
 - sidelobe −31 dB so với −13 dB của cửa sổ chữ nhật, nên năng lượng ít rò sang bin lân cận;
@@ -439,7 +458,23 @@ Vì vậy bài toán thực chất là phân biệt **bên trong** nhóm tại c
 
 **Khối 2 dựa vào nội dung, không dựa vào vị trí.** Bias học được của Khối 2 rất nhỏ: |b_sub| < 0.12 và |c_cross| < 0.05 ở mọi head. Attention RX × subcarrier vì thế gần như hoàn toàn do nội dung token quyết định (Q·K), không phải do khoảng cách subcarrier. Dù vậy, attention vẫn tốt hơn lấy trung bình 168 token (`shape_mean`, −3.33 điểm, p < 1e-4).
 
-**Bất biến khi hoán vị RX được xác nhận.** Hoán vị vòng 3 RX lúc test cho dự đoán trùng 100 % ở cả 5 fold, và logit lệch nhau tối đa 2·10⁻⁵, chỉ là sai số số học.
+**Kiểm tra bất biến khi hoán vị RX.** Hoán vị vòng 3 RX lúc test cho dự đoán trùng 100 % ở cả 5 fold, và logit lệch nhau tối đa 2·10⁻⁵, chỉ là sai số số học.
+- Đây là kiểm tra tính đúng của cài đặt. Kết quả được đảm bảo bởi cấu tạo của mô hình.
+- Mới thử một kiểu hoán vị.
+- Kết quả này không có nghĩa là mô hình bền khi đặt RX ở vị trí khác. Câu hỏi đó do thí nghiệm chuyển phòng trả lời (mục 5.10).
+
+**Kênh nhạy thay đổi giữa các mẫu nhiều hơn giữa các khoảnh khắc.** Phân tích trực tiếp trên dữ liệu `room_02` (1600 mẫu, `channel_sensitivity.py`):
+- Với mỗi mẫu, đo mức hoạt động của 168 kênh ở từng khoảnh khắc (độ lệch chuẩn biên độ trong khoảnh khắc), chỉ xét nửa số khoảnh khắc có chuyển động mạnh nhất.
+- So thứ hạng các kênh bằng tương quan Spearman. Các mẫu tĩnh (nằm im, phòng trống) không có chuyển động, nên mọi thay đổi ở đó chỉ do nhiễu đo; chúng dùng làm mức nhiễu nền.
+
+| | Hành động tại chỗ | Đi / chạy | Tĩnh (nhiễu nền) |
+|---|---|---|---|
+| Hai khoảnh khắc **cùng mẫu** | 0.42–0.49 | 0.46–0.53 | 0.48–0.57 |
+| Hai **mẫu khác** (cùng người, cùng hoạt động) | 0.21–0.27 | 0.39–0.41 | 0.41–0.45 |
+
+- **Giữa các mẫu, kênh nhạy khác nhau rất nhiều** (tương quan khoảng 0.2 với hành động tại chỗ). Kênh nào nhạy phụ thuộc vào vị trí và hướng của người trong lần thực hiện đó. Điều này lý giải vì sao gộp có chọn lọc bằng attention tốt hơn lấy trung bình (`shape_mean`, −3.3 điểm).
+- **Giữa các khoảnh khắc trong một mẫu**, thứ hạng kênh có thay đổi (top 10 % kênh chỉ trùng khoảng 18 %), nhưng mức này gần bằng mức nhiễu nền của các mẫu tĩnh. Thay đổi thật theo pha chuyển động có, nhưng nhỏ; rõ nhất ở cúi và chạy.
+- Vì vậy, lợi ích chính của việc chia khoảnh khắc là nắm **trình tự thời gian** (mục 3.3), không phải chọn lại kênh ở mỗi khoảnh khắc. Một ablation dùng chung trọng số attention của Khối 2 cho mọi khoảnh khắc trong mẫu sẽ tách được hai lợi ích này. (bổ sung)
 
 ### 5.6 Vì sao gộp bằng cổng thất bại
 
@@ -533,38 +568,105 @@ Bảng dưới là kết quả `full`; mỗi người có 480 mẫu hành độn
 
 Accuracy theo người dao động từ 83.8 đến 98.5 %. Độ dao động giữa các fold (độ lệch chuẩn 1.8 điểm) chủ yếu đến từ ba người chạy chậm và từ lỗi tại chỗ của các người 9, 13, 14, 4.
 
-### 5.9 UT-HAR (kết quả sơ bộ)
+### 5.9 UT-HAR (split ngẫu nhiên, 5 seed)
 
-UT-HAR dùng split có sẵn của SenseFi, chia ngẫu nhiên theo mẫu, nên cùng người và cùng bản ghi có thể nằm ở cả train và test. Bảng này vì vậy **không** đo khả năng tổng quát sang người mới. Mục đích chỉ là đối chiếu với các bài báo khác trên benchmark chuẩn.
+UT-HAR dùng split có sẵn của SenseFi, chia ngẫu nhiên theo mẫu, nên cùng người và cùng bản ghi có thể nằm ở cả train và test. Bảng này vì vậy **không** đo khả năng tổng quát sang người mới. Mục đích là đối chiếu với các bài báo khác trên benchmark chuẩn. Ở mỗi hàng, hai mô hình nhận **cùng một đầu vào**.
 
-| Mô hình | Chuẩn hoá | Seed | Accuracy | Macro-F1 |
-|---|---|---|---|---|
-| AMCS-TCN (bài gốc, dataset riêng 10 lớp) | không nêu | 1 lần | 98.72 | 98.76 |
-| AMCS-TCN (chạy lại) | min-max toàn cục | 5 seed | 97.36 ± 0.34 | 95.88 ± 0.41 |
-| WiFormer v5 | của WiFormer | 42 | 71.80 | 60.11 |
-| WiFormer v5 | của WiFormer | 4 seed còn lại | (bổ sung) | (bổ sung) |
-| AMCS-TCN | `zscore_rx` (= của WiFormer) | 5 seed | (bổ sung) | (bổ sung) |
-| WiFormer v5 | `--norm=none` (giữ mức biên độ) | 5 seed | (bổ sung) | (bổ sung) |
+| Chuẩn hoá | AMCS-TCN | WiFormer | Chênh lệch (WiFormer − AMCS) |
+|---|---|---|---|
+| **Min-max toàn cục** (giữ mức biên độ tĩnh) | **97.36 ± 0.34** / F1 95.88 | 95.16 ± 0.62 / F1 92.86 | −2.2 / −3.0 |
+| **Z-score theo RX** (bỏ mức biên độ tĩnh) | 73.60 ± 0.85 / F1 64.57 | 72.40 ± 0.88 / F1 61.54 | −1.2 / −3.0 |
 
-**Kết quả seed 42 của WiFormer v5:**
-- Train 98.8 %, val 77.0 %, test 71.8 %: mô hình overfit nặng.
-- Mô hình nhầm nhiều giữa nằm xuống, cúi nhặt, ngồi xuống và đứng lên. Đứng lên chỉ đúng 10/31 mẫu.
-- Các lớp có chuyển động rõ vẫn tốt: đi 143/147, chạy 100/121.
+Số trong bảng là accuracy và macro-F1 (%), trung bình ± độ lệch chuẩn qua 5 seed (ddof = 0). Bài gốc của AMCS-TCN báo 98.72 % trên dataset riêng 10 lớp, chia ngẫu nhiên 80/20.
 
-**Giả thuyết (chưa kiểm chứng):** chuẩn hoá theo mẫu của WiFormer xoá mức biên độ tĩnh của từng kênh.
-- Mỗi mẫu UT-HAR là một đoạn 2 s cắt từ bản ghi liên tục. Với nằm, ngồi, đứng, nhiều đoạn có thể chỉ chứa tư thế tĩnh trước hoặc sau động tác, và khi đó mức biên độ là manh mối chính.
-- Với split ngẫu nhiên, mức biên độ này giống nhau giữa train và test vì cùng người, cùng bản ghi.
-- Min-max của AMCS-TCN giữ lại mức này, còn WiFormer thì không.
+**Split ngẫu nhiên thưởng cho mức biên độ tĩnh.**
+- Cả hai mô hình tụt khoảng 23 điểm khi bỏ mức biên độ.
+- Recall theo lớp của WiFormer (khi bỏ → khi giữ mức biên độ):
 
-Trên SSHAR-ESP (chéo người), lối tắt này không giúp được: AMCS-TCN với min-max chỉ đạt 52.67 %.
+  | Lớp | Bỏ mức biên độ | Giữ mức biên độ |
+  |---|---|---|
+  | nằm | 62 | 90 |
+  | ngã | 61 | 96 |
+  | cúi | 47 | 94 |
+  | ngồi | 47 | 86 |
+  | đứng | 34 | 85 |
+  | đi | 97 | 99 |
+  | chạy | 81 | 100 |
 
-Hai thí nghiệm kiểm chứng là AMCS-TCN `zscore_rx` trên UT-HAR và WiFormer v5 `--norm=none` trên UT-HAR, sẽ bổ sung vào bảng trên.
+  Các lớp liên quan tới tư thế gần như chỉ nhận ra được nhờ mức biên độ, vì mức này giống nhau giữa train và test khi cùng người, cùng bản ghi. Đi và chạy hầu như không đổi.
+- Trên SSHAR-ESP (chéo người), lối tắt này lại gây hại: AMCS-TCN với min-max chỉ đạt 52.67 %.
+
+**Cùng điều kiện, hai mô hình chỉ chênh 1–2 điểm.** Split ngẫu nhiên không phân biệt được kiến trúc. Những lý do khiến WiFormer không vượt AMCS-TCN trên UT-HAR:
+- **UT-HAR là 1 RX có 3 anten** đặt sát nhau, không phải 3 góc nhìn thật. Các giả định đa góc nhìn của WiFormer (bất biến hoán vị RX, bias khác RX là hằng số, chọn góc nhìn bằng attention) gần như không có tác dụng.
+- **Nhánh tốc độ yếu trên UT-HAR.** Knock-out của WiFormer với min-max: chỉ nhánh tốc độ đạt khoảng 68 %, chỉ nhánh hình dạng đạt 95.6 %, bằng cả hai nhánh. Trên SSHAR-ESP, nhánh tốc độ một mình đạt khoảng 88 %.
+- **Modality dropout gây hại trên UT-HAR.** Một nửa số mẫu train chỉ còn nhánh tốc độ yếu, nên train accuracy đo trong lúc train bị chặn ở khoảng 90 % và thấp hơn val ở 89–97/100 epoch.
+- **Chuỗi ngắn:** T = 250 chỉ cho 14 khoảnh khắc.
+
+**Đã thử, không cải thiện** (seed 42, min-max):
+
+| Cấu hình | Val | Test | F1 |
+|---|---|---|---|
+| gốc | 95.77 | 95.60 | 93.25 |
+| + class weight của AMCS-TCN | 96.37 | 95.20 | 93.43 |
+| + class weight + Khối 3 còn 3 lớp | 95.56 | 94.20 | 90.95 |
+
+Bỏ modality dropout (`--mod_drop=0`): (bổ sung).
+
+### 5.10 Chuyển phòng: train `room_02` → test `room_01`
+
+Các mô hình của 5 fold (đã train ở `room_02`) được chạy suy luận trên toàn bộ `room_01`, **không train lại**. `room_01` có 10 người (6400 mẫu), RX đặt ở vị trí khác. Người được chia ba nhóm cho từng fold:
+- **A:** người 05–08, chỉ có ở `room_01`, tức phòng mới và người mới;
+- **B:** người thuộc cặp test hoặc val của fold đó;
+- **C:** người nằm trong tập train của fold đó, tức chỉ đổi phòng.
+
+AMCS-TCN (`zscore_rx`) được đánh giá theo cùng cách. Đã kiểm tra: trên tập test `room_02`, cách chạy này cho dự đoán trùng 100 % với kết quả gốc của AMCS-TCN.
+
+Accuracy 6 hành động, trung bình ± độ lệch chuẩn qua 5 mô hình:
+
+| Nhóm | WiFormer | AMCS-TCN | Chênh lệch |
+|---|---|---|---|
+| **A: phòng mới + người mới** | **83.21 ± 6.08** | 62.98 ± 2.25 | +20.2 |
+| B: phòng mới + người chưa train | 82.13 ± 5.81 | 57.90 ± 5.59 | +24.2 |
+| C: phòng mới + người đã train | 84.08 ± 4.76 | 59.35 ± 4.33 | +24.7 |
+| Cùng phòng (test chéo người) | 92.90 ± 1.78 | 73.83 ± 5.49 | +19.1 |
+
+Nhóm A theo từng fold:
+
+| Fold | 0 | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| WiFormer | 84.95 | 86.20 | 85.89 | 72.40 | 86.61 |
+| AMCS-TCN | 64.11 | 65.52 | 60.47 | 64.06 | 60.73 |
+
+**Nhận xét:**
+- **Cả hai mô hình giảm khoảng 10 điểm khi đổi phòng** (WiFormer −9.7, AMCS-TCN −10.9). Lợi thế của WiFormer giữ nguyên khoảng 20 điểm, và WiFormer hơn ở cả 5 fold.
+- **Phòng là yếu tố chính.** Ba nhóm A, B, C gần như ngang nhau, nên sang phòng mới, việc đã gặp người đó khi train gần như không còn giúp gì.
+- **WiFormer giữ được những gì AMCS-TCN đánh mất:**
+  - lớp tĩnh: WiFormer 100 %, AMCS-TCN 89 %;
+  - ngồi / đứng: WiFormer 85 / 94 %, AMCS-TCN 45 / 51 %;
+  - nhầm khác nhóm: WiFormer 96 mẫu, AMCS-TCN 375 mẫu.
+- **Mô hình fold 3 của WiFormer chuyển phòng kém** (72.4 %), dù nó là mô hình tốt nhì khi test cùng phòng (93.1 %). Chọn checkpoint theo val ở `room_02` không dự báo được khả năng chuyển phòng.
+
+**Lỗi đi → chạy khi đổi phòng: đặc trưng tốc độ bị dịch theo phòng.**
+- Khi đổi phòng, lỗi chính đổi chiều thành đi → chạy: WiFormer 547/1600 mẫu đi của nhóm A, AMCS-TCN 728/1600.
+- Trọng tâm phổ biên độ (`walk_run_spectrum.py`):
+
+  | Phòng | Đi (Hz) | Chạy (Hz) |
+  |---|---|---|
+  | `room_02` | 29.5 | 33.3 |
+  | `room_01` | 34.3 | 36.4 |
+
+  - Mức "đi" ở `room_01` còn cao hơn mức "chạy" ở `room_02`.
+  - 6 người có mặt ở cả hai phòng đều bị dịch lên (lúc đi +2.6 đến +6.2 Hz), nên đây là hiệu ứng của phòng, không phải của người.
+  - Áp ngưỡng tốc độ của `room_02` lên `room_01` thì 88 % mẫu đi bị coi là chạy.
+- Lỗi này xuất hiện ở cả hai kiến trúc. Đặc trưng phổ biên độ phụ thuộc vào môi trường (khoảng cách tới RX, đa đường, mức nhiễu), không chỉ vào tốc độ của người.
 
 ## 6. Thảo luận và hạn chế
 
 - **Một seed.** Mỗi cấu hình mới train một lần. McNemar chỉ tính đến sự ngẫu nhiên của tập test, không tính đến sự ngẫu nhiên khi train. Các mức chênh lớn (`wo_order`, `no_win`, 6–8 điểm) là chắc chắn. Các mức chênh 1.7–2.7 điểm (`no_overlap`, `wo_speed`, `wo_mdrop`, `sym_bias`, `gate`) cần thêm seed của `full` để ước lượng độ dao động khi train. (bổ sung)
 - **Chọn checkpoint theo val khá nhiễu.** Train accuracy đạt khoảng 100 % ở mọi run, và epoch tốt nhất dao động từ 19 đến 71. Tập val chỉ gồm 2 người, nên checkpoint được chọn phụ thuộc nhiều vào hai người đó.
-- **Một phòng.** Mọi kết quả là trên `room_02`. Có thể đánh giá chuyển phòng mà không cần train lại: chạy mô hình trên `room_01`, chỉ dùng 4 người mới (5–8) để vừa khác phòng vừa khác người. (bổ sung)
+- **Chuyển phòng mới đánh giá một chiều** (`room_02` → `room_01`), và chỉ có 4 người hoàn toàn mới. Chiều ngược lại cần train trên `room_01`. Mức giảm khi đổi phòng (khoảng 10 điểm) chủ yếu do đặc trưng tốc độ bị dịch theo phòng. Cần chuẩn hóa phổ theo phòng hoặc theo mẫu, hoặc thích nghi miền.
+- **Nhánh tốc độ chỉ dùng biên độ**, nên không có dấu (lại gần / ra xa) và phụ thuộc vào môi trường. Dùng thêm pha CSI, nếu phần cứng cho phép, có thể cho đặc trưng tốc độ ổn định hơn.
+- **Dữ liệu dạng "1 RX nhiều anten"** (như UT-HAR) không khớp với các giả định đa góc nhìn của WiFormer. Một chế độ riêng cho dạng dữ liệu này là hướng mở rộng.
 - **Đi ↔ chạy với người chạy chậm** là giới hạn chính. Muốn cải thiện có lẽ cần manh mối khác ngoài tốc độ (nhịp bước) hoặc thích nghi theo người, không phải phổ mịn hơn: `no_win`, với phổ mịn gấp 15 lần, không cải thiện được lớp chạy.
 - **Mô hình quá tự tin khi sai.** 52 % lỗi có xác suất > 0.9, nên ngưỡng tin cậy không lọc được lỗi do khác biệt giữa người.
 - **Cửa sổ Hann** được chọn theo lập luận xử lý tín hiệu. Thử nghiệm sơ bộ (1 fold, cấu hình chỉ có nhánh tốc độ, train 8 lớp) cho thấy Hann tốt hơn cửa sổ chữ nhật khoảng 3 điểm (p = 0.014). Chưa có ablation theo đúng giao thức 7 lớp, 5 fold.
@@ -572,7 +674,7 @@ Hai thí nghiệm kiểm chứng là AMCS-TCN `zscore_rx` trên UT-HAR và WiFor
 
 ## 7. Kết luận
 
-WiFormer v5 mô hình hóa một hoạt động như một chuỗi khoảnh khắc ngắn. Trong mỗi khoảnh khắc, mô hình tách thông tin riêng của từng kênh (hình dạng, gộp có chọn lọc bằng attention RX × subcarrier, bất biến khi hoán vị RX) khỏi thông tin chung của mọi kênh (tốc độ, từ phổ Hann trung bình). Hai nguồn được gộp tuyến tính với modality dropout, rồi đọc theo thứ tự bằng Transformer thời gian với bias có dấu.
+WiFormer v5 mô hình hóa một hoạt động như một chuỗi khoảnh khắc ngắn. Trong một khoảnh khắc, chuyển động gần như ổn định, và thứ tự các khoảnh khắc mã hóa trình tự các pha của hành động. Trong mỗi khoảnh khắc, mô hình tách thông tin riêng của từng kênh (hình dạng, gộp có chọn lọc bằng attention RX × subcarrier, bất biến khi hoán vị RX) khỏi thông tin chung của mọi kênh (tốc độ, từ phổ biên độ ngắn hạn trung bình). Hai nguồn được gộp tuyến tính với modality dropout, rồi đọc theo thứ tự bằng Transformer thời gian với bias có dấu.
 
 Trên SSHAR-ESP với đánh giá chéo người 5 fold, mô hình đạt **92.90 %** accuracy 6 hành động. Mọi thành phần đều có đóng góp có ý nghĩa thống kê, và mỗi thành phần sửa đúng nhóm lỗi nó nhắm tới:
 - cấu trúc thời gian (thứ tự, chia khoảnh khắc, overlap) cho ngồi ↔ đứng;
@@ -583,6 +685,10 @@ Trên SSHAR-ESP với đánh giá chéo người 5 fold, mô hình đạt **92.9
 Phân tích cũng chỉ ra hai điều:
 - gộp bằng cổng vô hướng sập về nhánh nhỏ khi dùng cùng modality dropout;
 - lỗi chính còn lại (chạy → đi) đến từ những người chạy với tốc độ gần như đi bộ, tức là giới hạn của việc tổng quát hóa sang người mới chứ không phải của kiến trúc.
+
+Khi đưa sang một phòng khác mà không train lại, WiFormer đạt 83.2 % với người và phòng đều mới, hơn AMCS-TCN khoảng 20 điểm. Mức giảm khoảng 10 điểm của cả hai mô hình chủ yếu do đặc trưng tốc độ bị dịch theo phòng.
+
+Trên UT-HAR (chia ngẫu nhiên), cùng chuẩn hóa thì hai mô hình chỉ chênh 1–2 điểm, còn việc giữ hay bỏ mức biên độ tĩnh làm chênh khoảng 23 điểm. Split ngẫu nhiên vì vậy vừa thổi phồng accuracy, vừa che mất khác biệt giữa các kiến trúc. Đánh giá chéo người và chuyển phòng là cần thiết.
 
 ---
 
