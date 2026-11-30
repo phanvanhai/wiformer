@@ -38,10 +38,58 @@ N_ACT = 6                       # classes 0..5 are actions, 6 = static
 INPLACE, MOVE = (0, 1, 2, 3), (4, 5)
 
 
-def build_model(cfg, input_shape, num_classes):
-    """WiFormer v5 with the hyper-parameters of a run (config.json written by main.py)."""
-    if cfg["model"] != "wiformer_v5":
-        raise ValueError(f"only wiformer_v5 runs are supported, got {cfg['model']}")
+def load_amcs_class(code_dir):
+    """Import AMCS_TCN_FC from the amsc-tcn repo (its package is also called `models`)."""
+    import importlib
+    import sys
+    import types
+    mine = {k: v for k, v in sys.modules.items() if k == "models" or k.startswith("models.")}
+    for k in mine:
+        del sys.modules[k]
+    # amsc-tcn/models has no __init__.py: a temporary `models` package pointing at it
+    pkg = types.ModuleType("models")
+    pkg.__path__ = [os.path.join(code_dir, "models")]
+    sys.modules["models"] = pkg
+    try:
+        cls = importlib.import_module("models.amcs_tcn_fc").AMCS_TCN_FC
+    finally:
+        for k in [k for k in sys.modules if k == "models" or k.startswith("models.")]:
+            del sys.modules[k]
+        sys.modules.update(mine)
+    return cls
+
+
+class AMCSWrapper(torch.nn.Module):
+    """AMCS-TCN on the raw WiFormer input (B, R*S, T): reshape to (B, R, T, S) and apply the run's
+    normalisation exactly as amsc-tcn/datasets/csi_dataset.py (per sample, no dataset statistics)."""
+
+    def __init__(self, model, n_rx, n_sub, normalize):
+        super().__init__()
+        if normalize not in ("zscore_rx", "zscore_sample"):
+            raise ValueError(f"AMCS normalize={normalize!r} needs train statistics; only zscore_rx / zscore_sample")
+        self.model, self.n_rx, self.n_sub, self.normalize = model, n_rx, n_sub, normalize
+
+    def forward(self, x):
+        B, T = x.shape[0], x.shape[-1]
+        x = x.reshape(B, self.n_rx, self.n_sub, T).permute(0, 1, 3, 2).double()   # (B, R, T, S)
+        x = x - x.mean(dim=2, keepdim=True)
+        if self.normalize == "zscore_rx":                                          # one std per (sample, RX)
+            x = x / (x.flatten(2).std(dim=-1).view(B, self.n_rx, 1, 1) + 1e-6)
+        else:                                                                      # one std per (sample, RX, sub)
+            x = x / (x.std(dim=2, keepdim=True) + 1e-6)
+        return self.model(x.float())
+
+
+def build_model(cfg, input_shape, num_classes, amcs_code=None):
+    """WiFormer v5 (config.json of main.py) or AMCS-TCN FC (config.json of amsc-tcn run_all.py)."""
+    if cfg.get("model") != "wiformer_v5":
+        if "antennas" in cfg and "normalize" in cfg:                               # AMCS-TCN run
+            if not amcs_code:
+                raise ValueError("AMCS-TCN run: pass --amcs_code <amsc-tcn/code>")
+            net = load_amcs_class(amcs_code)(num_classes=cfg["num_classes"], antennas=cfg["antennas"],
+                                             subcarriers=cfg["subcarriers"], time_steps=cfg["time_steps"])
+            return AMCSWrapper(net, cfg["antennas"], cfg["subcarriers"], cfg["normalize"])
+        raise ValueError(f"unsupported run config (model={cfg.get('model')})")
     return WiFormerV5(
         input_shape, num_classes, dataset=cfg["dataset"],
         ablation=cfg.get("v5_ablation", "full"), norm=cfg.get("norm", "sub"),
@@ -119,6 +167,9 @@ def main():
     p.add_argument("--batch_size", type=int, default=64)
     p.add_argument("--folds", type=int, nargs="+", default=list(range(N_FOLDS)),
                    help="fold models to evaluate (default 0..4)")
+    p.add_argument("--amcs_code", default=None,
+                   help="amsc-tcn/code folder, to evaluate AMCS-TCN runs (e.g. --root <amsc-tcn>/results/v2 "
+                        "--variant amcs_tcn_zscore_rx)")
     p.add_argument("--force", action="store_true",
                    help="re-evaluate folds whose transfer_<tag>/predictions.csv already exists")
     args = p.parse_args()
@@ -146,11 +197,15 @@ def main():
         run = os.path.join(args.root, f"sshar_esp_user_c{f}_{args.variant}")
         with open(os.path.join(run, "config.json"), encoding="utf-8") as fh:
             cfg = json.load(fh)
-        model = build_model(cfg, input_shape, len(names))
-        state = torch.load(os.path.join(run, "best_model.pth"), map_location="cpu")
+        model = build_model(cfg, input_shape, len(names), args.amcs_code)
+        ckpt = os.path.join(run, "best_model.pth")
+        if not os.path.isfile(ckpt):
+            ckpt = os.path.join(run, "best.pth")                       # amsc-tcn checkpoint name
+        state = torch.load(ckpt, map_location="cpu")
         # drop the counters thop registers as buffers when the MACs are measured (not weights)
         state = {k: v for k, v in state.items() if not k.endswith(("total_ops", "total_params"))}
-        model.load_state_dict(state)                                   # strict: same architecture
+        target = model.model if isinstance(model, AMCSWrapper) else model
+        target.load_state_dict(state)                                  # strict: same architecture
         model.to(args.device)
         t1 = time.time()
         prob = predict(model, dataset, args.device, args.batch_size)[order]
