@@ -4,7 +4,7 @@ Code: [models/wiformer_v5.py](models/wiformer_v5.py). Các lớp dùng chung (Co
 
 **Tóm tắt:** một hành động là một chuỗi các khoảnh khắc ngắn, mỗi khoảnh khắc là một window khoảng 0.3 s. Trong mỗi khoảnh khắc có hai nhánh:
 - **Nhánh hình dạng:** mỗi kênh (rx, sub) nhìn chuyển động theo một cách khác nhau. Nhánh này nhìn từng kênh bằng Conv, rồi gộp có chọn lọc qua attention RX × subcarrier (Khối 2), ra `h_k`.
-- **Nhánh tốc độ:** tần số Doppler của cơ thể gần như giống nhau trên mọi kênh. Nhánh này lấy phổ (cửa sổ Hann) rồi trung bình qua mọi kênh, ra `a_k`.
+- **Nhánh tốc độ:** tần số dao động của biên độ CSI, tỉ lệ với tốc độ chuyển động, gần như giống nhau trên mọi kênh. Nhánh này lấy **phổ biên độ ngắn hạn** (cửa sổ Hann) rồi trung bình qua mọi kênh, ra `a_k`. Nhánh không tính Doppler, vì Doppler cần pha CSI.
 
 Hai nhánh được gộp theo từng khoảnh khắc bằng một lớp **tuyến tính** `Linear(2D → D)([h_k ‖ a_k])`. Khi train có modality dropout trên nhánh hình dạng. Khối 3 đọc chuỗi khoảnh khắc theo thứ tự, dùng bias tương đối có dấu. Toàn mô hình có một classifier, loss là CE.
 
@@ -119,7 +119,7 @@ stop
 ```
 
 Ghi chú:
-- **Vì sao phổ được lấy trung bình:** tần số Doppler do tốc độ cơ thể gây ra, nên gần như giống nhau trên mọi kênh. Trung bình qua 168 kênh làm giảm nhiễu mà không mất thông tin tốc độ. Ngược lại, hình dạng (biên độ, pha của dao động) khác nhau giữa các kênh, nên nhánh hình dạng giữ từng kênh và để attention chọn lọc.
+- **Vì sao phổ được lấy trung bình:** tần số dao động biên độ tỉ lệ với tốc độ thay đổi độ dài đường phản xạ (mô hình CSI-speed của CARM), nên gần như giống nhau trên mọi kênh. Trung bình qua 168 kênh làm giảm nhiễu mà không mất thông tin tốc độ. Ngược lại, hình dạng (biên độ, pha của dao động) khác nhau giữa các kênh, nên nhánh hình dạng giữ từng kênh và để attention chọn lọc.
 - **Hann:** cửa sổ chữ nhật có sidelobe −13 dB, Hann chỉ còn −31 dB, nên năng lượng ít bị rò sang bin lân cận. Hann chia cho mean của nó, nên hệ số khuếch đại bằng cửa sổ chữ nhật. Với overlap 50 %, các cửa sổ Hann cộng lại thành hằng số (COLA), nên không đoạn tín hiệu nào bị giảm trọng số trên toàn chuỗi. Mean của window được trừ trước khi nhân Hann, để mức tĩnh không rò vào các bin thấp.
 - **Bỏ bin DC:** nhánh tốc độ chỉ mang thông tin dao động.
 - **Độ phân giải phổ:** fs/W = 3.125 Hz.
