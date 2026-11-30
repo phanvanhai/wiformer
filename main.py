@@ -361,6 +361,10 @@ def parse_args():
     parser.add_argument("--k3_bias", type=str, default="signed", choices=["signed", "sym"],
                         help="WiFormer v5 Block 3 relative bias: signed b[i - j] (default) or "
                              "symmetric b[|i - j|] (ablation, no before / after)")
+    parser.add_argument("--speed_level", action="store_true",
+                        help="WiFormer v5 speed branch: add the mean amplitude of every channel in each window "
+                             "(static level pattern = posture), Linear(R*S, D). For data where the level is kept "
+                             "(UT_HAR nonorm); off by default")
     parser.add_argument("--spec_win", type=str, default="hann", choices=["hann", "rect"],
                         help="WiFormer v5 speed branch: window before the FFT (hann = per-window mean "
                              "removed + Hann scaled to mean 1, default; rect = no window, ablation)")
@@ -624,6 +628,7 @@ def main():
             spec_win=args.spec_win,
             fusion=args.fusion,
             k3_bias=args.k3_bias,
+            speed_level=args.speed_level,
             window_sec=args.window_sec,
             fs=args.fs,
             window=args.window,

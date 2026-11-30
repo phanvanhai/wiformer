@@ -182,6 +182,9 @@ V5_VARIANTS = {
     # inside the model -> the static level of every channel is kept
     "nonorm": ("Norm", "UT_HAR: input = global train min-max (as AMCS-TCN), no per-sample norm in the model",
                ["--v5_ablation=full", "--norm=none", "--ut_har_norm=minmax_train"]),
+    # UT_HAR only: nonorm + per-channel amplitude level of each moment in the speed branch
+    "nonorm_level": ("Norm", "UT_HAR: nonorm + per-channel level of each moment added to the speed branch",
+                     ["--v5_ablation=full", "--norm=none", "--ut_har_norm=minmax_train", "--speed_level"]),
 }
 V5_SETS = {
     "A": ["full", "gate", "wo_shape"],

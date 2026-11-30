@@ -77,9 +77,12 @@ class SpeedBranch(nn.Module):
     spec_win="hann" (default): per-window mean removed, then periodic Hann window scaled to mean 1
     (same gain as rect) before the FFT -> sidelobes -31 dB instead of -13 dB; Hann with the
     50 % overlap sums to a constant (COLA), so no part of the signal is down-weighted overall.
+    n_level > 0 (option, e.g. UT_HAR with the amplitude level kept): the mean amplitude of every
+    channel in the window (n_level = R*S values, the static level pattern = posture), projected by
+    Linear(R*S, D) and added to the spectrum embedding.
     """
 
-    def __init__(self, window, d_model, spec_win="hann"):
+    def __init__(self, window, d_model, spec_win="hann", n_level=0):
         super().__init__()
         self.n_bins = window // 2
         self.spec_win = spec_win
@@ -87,6 +90,7 @@ class SpeedBranch(nn.Module):
             w = torch.hann_window(window, periodic=True)
             self.register_buffer("win", w / w.mean(), persistent=False)
         self.proj = nn.Linear(self.n_bins, d_model)
+        self.level = nn.Linear(n_level, d_model) if n_level else None
 
     def forward(self, seg):
         # seg: (B, R, S, K, W) -> (B, K, D)
@@ -94,7 +98,12 @@ class SpeedBranch(nn.Module):
         if self.spec_win == "hann":
             s = (s - s.mean(dim=-1, keepdim=True)) * self.win
         spec = torch.log1p(torch.fft.rfft(s, dim=-1).abs())[..., 1:1 + self.n_bins]
-        return self.proj(spec.mean(dim=(1, 2)).to(seg.dtype))
+        a = self.proj(spec.mean(dim=(1, 2)).to(seg.dtype))
+        if self.level is not None:
+            B, R, S, K, _ = seg.shape
+            lv = seg.mean(dim=-1).permute(0, 3, 1, 2).reshape(B, K, R * S)        # level per channel
+            a = a + self.level(lv)
+        return a
 
 
 class MomentFusion(nn.Module):
@@ -184,6 +193,7 @@ class WiFormerV5(BaseModel):
         spec_win="hann",
         fusion="linear",
         k3_bias="signed",
+        speed_level=False,
         **kwargs,
     ):
         super().__init__(input_shape=input_shape, num_classes=num_classes)
@@ -232,7 +242,7 @@ class WiFormerV5(BaseModel):
         dur = f"{window / self.fs:.3f} s" if self.fs else "fs unknown"
         print(f"[WiFormerV5] window W={window} ({dur}), stride={stride}, n_win={self.n_win}, "
               f"norm={norm}, mod_drop={mod_drop}, spec_win={spec_win}, fusion={fusion}, k3_bias={k3_bias}, "
-              f"ablation={ablation}")
+              f"speed_level={speed_level}, ablation={ablation}")
 
         k2_ff = k2_ff or 4 * d_model
         k3_ff = k3_ff or 4 * d_model
@@ -246,7 +256,7 @@ class WiFormerV5(BaseModel):
                                          activation, norm_first, pool=ablation == "shape_mean")
         if ablation != "wo_speed":
             # speed: spectrum averaged over all channels
-            self.speed = SpeedBranch(window, d_model, spec_win)
+            self.speed = SpeedBranch(window, d_model, spec_win, n_level=R * S if speed_level else 0)
         # one branch (wo_shape: a_k, wo_speed: h_k): z_k = Linear(D, D)(branch)
         if ablation in SINGLE_BRANCH:
             self.fusion = nn.Linear(d_model, d_model)

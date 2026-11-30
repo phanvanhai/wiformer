@@ -26,7 +26,9 @@
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
 #     EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2'   (class weight của AMCS-TCN)   (xong)
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
-#     EXTRA = '--mod_drop=0'   (không modality dropout)   <- đang điền sẵn
+#     EXTRA = '--mod_drop=0'   (không modality dropout)   (xong)
+#   DATASET = 'ut_har'; VARIANTS = ['nonorm_level']; SEEDS = [42]; EXTRA = ''
+#     (nonorm + mức biên độ từng kênh của mỗi khoảnh khắc vào nhánh tốc độ)   <- đang điền sẵn
 #   Mỗi seed ~45 phút. RUN_TAG khác nhau cho mỗi thí nghiệm (vd 'ut_har_v5_nonorm_cw').
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -41,6 +43,8 @@
 #   no_overlap  stride = W (K = 15)       no_win      một khoảnh khắc = cả chuỗi (K = 1)
 #   nonorm      CHỈ UT_HAR: đầu vào = min-max toàn cục theo train (giống AMCS-TCN), mô hình không
 #               chuẩn hoá theo mẫu (giữ mức biên độ)
+#   nonorm_level CHỈ UT_HAR: nonorm + biên độ trung bình từng kênh của mỗi khoảnh khắc (Linear(R*S, D))
+#               cộng vào nhánh tốc độ (--speed_level)
 #
 # ------------------------------- EXTRA ----------------------------------
 # Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
@@ -71,16 +75,16 @@ MODEL      = 'wiformer_v5'
 DATASET    = 'ut_har'              # sshar_esp | ut_har
 SPLIT_MODE = 'user'                # sshar: user; ut_har: bỏ qua
 CASE       = 0                     # sshar: fold 0..4; ut_har: bỏ qua
-VARIANTS   = ['nonorm']
+VARIANTS   = ['nonorm_level']
 SEEDS      = [42]
-EXTRA      = '--mod_drop=0'
-RUN_TAG    = 'ut_har_v5_nonorm_md0'
+EXTRA      = ''
+RUN_TAG    = 'ut_har_v5_nonorm_level'
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------
 
 # Kiểm tra nhanh để không chạy nhầm dataset
 if DATASET == 'sshar_esp':
-    assert 'nonorm' not in VARIANTS, 'biến thể nonorm chỉ dùng cho UT_HAR'
+    assert not any(v.startswith('nonorm') for v in VARIANTS), 'biến thể nonorm* chỉ dùng cho UT_HAR'
     assert '1,1,0.8,1,0.8,1.5,2' not in EXTRA, 'class weight này là của UT_HAR'
 print(f'DATASET = {DATASET} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
 
