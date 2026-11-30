@@ -112,6 +112,8 @@ def load_room(data_root, batch_size):
     common = dict(root_dir=data_root, case_split=0, split_mode="user", shape_option="2d", target_time=None,
                   intel_shape=True, allowed_labels=D.DEFAULT_SELECTED_LABELS, normalize=False)
     parts = [d for d in (D.SSHAR_ESP_Dataset(split=s, **common) for s in ("train", "val", "test")) if len(d)]
+    if not parts:
+        raise FileNotFoundError(f"no SSHAR-ESP sample under {data_root} (expected <data_root>/room_XX/esp/rx_00/...)")
     meta = pd.DataFrame([{"subject": int(s["subject"].split("_")[1]), "file": s["files"][0].name,
                           "true": int(s["label"])} for ds in parts for s in ds.samples])
     order = np.lexsort((meta.file.values, meta.subject.values))
