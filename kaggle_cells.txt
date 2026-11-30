@@ -30,10 +30,10 @@
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm_level']; SEEDS = [42]; EXTRA = ''
 #     (nonorm + mức biên độ từng kênh của mỗi khoảnh khắc vào nhánh tốc độ)
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42]; EXTRA = '--epochs=200'
-#     (200 epoch, cosine kéo dài theo; ~1.5 h)   <- đang điền sẵn
+#     (200 epoch, cosine kéo dài theo; ~1.5 h; RUN_TAG = 'ut_har_v5_nonorm_e200')
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
 #     EXTRA = '--epochs=200 --class_weights=1,1,0.8,1,0.8,1.5,2'; RUN_TAG = 'ut_har_v5_nonorm_e200_cw'
-#     (200 epoch + class weight của AMCS-TCN; ~1.5 h; chạy ở phiên / account khác)
+#     (200 epoch + class weight của AMCS-TCN; ~1.5 h)   <- đang điền sẵn
 #   Mỗi seed ~45 phút. RUN_TAG khác nhau cho mỗi thí nghiệm (vd 'ut_har_v5_nonorm_cw').
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -82,8 +82,8 @@ SPLIT_MODE = 'user'                # sshar: user; ut_har: bỏ qua
 CASE       = 0                     # sshar: fold 0..4; ut_har: bỏ qua
 VARIANTS   = ['nonorm']
 SEEDS      = [42]
-EXTRA      = '--epochs=200'
-RUN_TAG    = 'ut_har_v5_nonorm_e200'
+EXTRA      = '--epochs=200 --class_weights=1,1,0.8,1,0.8,1.5,2'
+RUN_TAG    = 'ut_har_v5_nonorm_e200_cw'
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------
 
