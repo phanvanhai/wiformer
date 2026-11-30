@@ -103,22 +103,16 @@ def fig_confusion(root, out, variant="full"):
     pct = 100 * cm / cm.sum(1, keepdims=True)
 
     cmap = LinearSegmentedColormap.from_list("blue_seq", BLUE_RAMP)
-    fig, ax = plt.subplots(figsize=(8.2, 7.0), dpi=200)
-    ax.imshow(pct, cmap=cmap, vmin=0, vmax=100)
-    for (r, c), n in np.ndenumerate(cm):
-        if n == 0:
-            continue
+    fig, ax = plt.subplots(figsize=(8.6, 7.0), dpi=200)
+    im = ax.imshow(pct, cmap=cmap, vmin=0, vmax=100)
+    cb = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.03)
+    cb.set_label("% theo hàng", fontsize=9, color=TEXT2)
+    cb.ax.tick_params(labelsize=8, colors=TEXT2, length=0)
+    cb.outline.set_visible(False)
+    for (r, c), n in np.ndenumerate(cm):                       # every cell, zeros included
         dark = pct[r, c] > 55
-        ax.text(c, r, f"{n}\n{pct[r, c]:.1f} %" if r != c else f"{n}\n{pct[r, c]:.1f} %",
-                ha="center", va="center", fontsize=8.5, linespacing=1.1,
+        ax.text(c, r, f"{n}\n{pct[r, c]:.1f} %", ha="center", va="center", fontsize=8.5, linespacing=1.1,
                 color="white" if dark else TEXT, fontweight="bold" if r == c else "normal")
-    # groups: in-place (0-3) | move (4-5) | static (6)
-    for b in (3.5, 5.5):
-        ax.axhline(b, color=TEXT2, linewidth=1)
-        ax.axvline(b, color=TEXT2, linewidth=1)
-    # run -> walk
-    ax.add_patch(plt.Rectangle((4 - 0.44, 5 - 0.44), 0.88, 0.88, fill=False, edgecolor=RUN,
-                               linewidth=2.5, zorder=5))
     ax.set_xticks(range(7), names, fontsize=10, color=TEXT)
     ax.set_yticks(range(7), names, fontsize=10, color=TEXT)
     ax.set_xlabel("Dự đoán", fontsize=10, color=TEXT)
@@ -128,18 +122,18 @@ def fig_confusion(root, out, variant="full"):
         s.set_visible(False)
     ax.set_xticks(np.arange(-.5, 7), minor=True)
     ax.set_yticks(np.arange(-.5, 7), minor=True)
-    ax.grid(which="minor", color="white", linewidth=2)
+    ax.grid(which="minor", color="#cfcfcf", linewidth=1)
     ax.tick_params(which="minor", length=0)
 
     a = d[d.true < 6]
     err = int((a.true != a.pred).sum())
     group = lambda v: np.where(v < 4, 0, np.where(v < 6, 1, 2))
     cross = int((group(d.true.values) != group(d.pred.values)).sum())
-    fig.text(0.02, 0.975, f"WiFormer, cộng 5 fold: số mẫu và % theo hàng (recall)", fontsize=12, color=TEXT, va="top")
-    fig.text(0.02, 0.935, f"Nhóm: tại chỗ | di chuyển | tĩnh. Nhầm khác nhóm: {cross}/{len(d)} "
-             f"({100 * cross / len(d):.1f} %). Chạy → đi: {cm[5, 4]} mẫu = {100 * cm[5, 4] / err:.0f} % "
-             f"lỗi hành động (đi → chạy: {cm[4, 5]}).", fontsize=8.5, color=TEXT2, va="top")
-    fig.tight_layout(rect=(0, 0, 1, 0.91))
+    fig.text(0.02, 0.975, "Confusion matrix, WiFormer, cộng 5 fold (số mẫu và % theo hàng)",
+             fontsize=12, color=TEXT, va="top")
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    print(f"cross-group {cross}/{len(d)}, run->walk {cm[5, 4]} = {100 * cm[5, 4] / err:.0f} % of action errors, "
+          f"walk->run {cm[4, 5]}")
     fig.savefig(out, facecolor="white")
     plt.close(fig)
     return cm
