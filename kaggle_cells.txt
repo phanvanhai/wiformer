@@ -36,11 +36,13 @@
 #     (200 epoch + class weight của AMCS-TCN; ~1.5 h)
 #   DATASET = 'ut_har'; VARIANTS = ['nonorm_level']; SEEDS = [42, 3407, 1024, 2024, 0];
 #     EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2'; RUN_TAG = 'ut_har_v5_nonorm_level_cw'
-#     (mức tín hiệu theo kênh + class weight của AMCS-TCN, 5 seed như AMCS; ~3.75 h)
+#     (mức tín hiệu theo kênh + class weight của AMCS-TCN; seed 42 xong: kém hơn không class weight)
+#   DATASET = 'ut_har'; VARIANTS = ['nonorm_level']; SEEDS = [3407, 1024, 2024, 0]; EXTRA = '';
+#     RUN_TAG = 'ut_har_v5_nonorm_level_seeds'   (4 seed còn lại, không class weight; ~3 h)   <- đang điền sẵn
 #
 # SSHAR-ESP, thử mức tín hiệu theo kênh trong kiến trúc chính:
 #   DATASET = 'sshar_esp'; CASE = 0 (rồi 1 ở account khác); VARIANTS = ['full_level']; SEEDS = [42];
-#   EXTRA = ''; RUN_TAG = f'sshar_v5_full_level_c{CASE}'   (~3.3 h / fold)   <- đang điền sẵn
+#   EXTRA = ''; RUN_TAG = f'sshar_v5_full_level_c{CASE}'   (~3.3 h / fold)
 #   Mỗi seed ~45 phút. RUN_TAG khác nhau cho mỗi thí nghiệm (vd 'ut_har_v5_nonorm_cw').
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -86,13 +88,13 @@ BRANCH     = 'wiformer_v5'
 MODEL      = 'wiformer_v5'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
-DATASET    = 'sshar_esp'           # sshar_esp | ut_har
+DATASET    = 'ut_har'              # sshar_esp | ut_har
 SPLIT_MODE = 'user'                # sshar: user; ut_har: bỏ qua
-CASE       = 0                     # sshar: fold 0..4 (account 1: CASE = 0, account 2: CASE = 1); ut_har: bỏ qua
-VARIANTS   = ['full_level']
-SEEDS      = [42]
+CASE       = 0                     # sshar: fold 0..4; ut_har: bỏ qua
+VARIANTS   = ['nonorm_level']
+SEEDS      = [3407, 1024, 2024, 0] # seed 42 đã có
 EXTRA      = ''
-RUN_TAG    = f'sshar_v5_full_level_c{CASE}'
+RUN_TAG    = 'ut_har_v5_nonorm_level_seeds'
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------
 
