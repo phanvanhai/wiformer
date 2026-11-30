@@ -3,7 +3,8 @@ plot_v5_figures.py - figures for the WiFormer v5 slides (SSHAR-ESP, cross-user 5
 
 1. fig_error_heatmap.png : action errors per class pair (rows: variants, pooled over 5 folds).
    Cell colour = errors relative to full (x1 = same as full, darker = more errors), text = count.
-2. fig_walk_run_speed.png: centroid of the short-time amplitude spectrum, walk vs run, per subject
+2. fig_confusion_full.png: confusion matrix of full (5 folds), groups in-place | move | static.
+3. fig_walk_run_speed.png: centroid of the short-time amplitude spectrum, walk vs run, per subject
    (from summary/walk_run_centroid.csv), with the run recall of full -> slow runners = walk/run errors.
 
 Usage
@@ -93,6 +94,57 @@ def fig_heatmap(root, out):
     return tab, ratio
 
 
+def fig_confusion(root, out, variant="full"):
+    """Confusion matrix of `variant`, pooled over 5 folds; colour = row % (recall), text = count + row %."""
+    names = ["ngồi", "đứng", "cúi", "ngã", "đi", "chạy", "tĩnh"]
+    d = pooled(root, variant)
+    cm = np.zeros((7, 7), int)
+    np.add.at(cm, (d.true.values, d.pred.values), 1)
+    pct = 100 * cm / cm.sum(1, keepdims=True)
+
+    cmap = LinearSegmentedColormap.from_list("blue_seq", BLUE_RAMP)
+    fig, ax = plt.subplots(figsize=(8.2, 7.0), dpi=200)
+    ax.imshow(pct, cmap=cmap, vmin=0, vmax=100)
+    for (r, c), n in np.ndenumerate(cm):
+        if n == 0:
+            continue
+        dark = pct[r, c] > 55
+        ax.text(c, r, f"{n}\n{pct[r, c]:.1f} %" if r != c else f"{n}\n{pct[r, c]:.1f} %",
+                ha="center", va="center", fontsize=8.5, linespacing=1.1,
+                color="white" if dark else TEXT, fontweight="bold" if r == c else "normal")
+    # groups: in-place (0-3) | move (4-5) | static (6)
+    for b in (3.5, 5.5):
+        ax.axhline(b, color=TEXT2, linewidth=1)
+        ax.axvline(b, color=TEXT2, linewidth=1)
+    # run -> walk
+    ax.add_patch(plt.Rectangle((4 - 0.44, 5 - 0.44), 0.88, 0.88, fill=False, edgecolor=RUN,
+                               linewidth=2.5, zorder=5))
+    ax.set_xticks(range(7), names, fontsize=10, color=TEXT)
+    ax.set_yticks(range(7), names, fontsize=10, color=TEXT)
+    ax.set_xlabel("Dự đoán", fontsize=10, color=TEXT)
+    ax.set_ylabel("Nhãn thật", fontsize=10, color=TEXT)
+    ax.tick_params(length=0)
+    for s in ax.spines.values():
+        s.set_visible(False)
+    ax.set_xticks(np.arange(-.5, 7), minor=True)
+    ax.set_yticks(np.arange(-.5, 7), minor=True)
+    ax.grid(which="minor", color="white", linewidth=2)
+    ax.tick_params(which="minor", length=0)
+
+    a = d[d.true < 6]
+    err = int((a.true != a.pred).sum())
+    group = lambda v: np.where(v < 4, 0, np.where(v < 6, 1, 2))
+    cross = int((group(d.true.values) != group(d.pred.values)).sum())
+    fig.text(0.02, 0.975, f"WiFormer, cộng 5 fold: số mẫu và % theo hàng (recall)", fontsize=12, color=TEXT, va="top")
+    fig.text(0.02, 0.935, f"Nhóm: tại chỗ | di chuyển | tĩnh. Nhầm khác nhóm: {cross}/{len(d)} "
+             f"({100 * cross / len(d):.1f} %). Chạy → đi: {cm[5, 4]} mẫu = {100 * cm[5, 4] / err:.0f} % "
+             f"lỗi hành động (đi → chạy: {cm[4, 5]}).", fontsize=8.5, color=TEXT2, va="top")
+    fig.tight_layout(rect=(0, 0, 1, 0.91))
+    fig.savefig(out, facecolor="white")
+    plt.close(fig)
+    return cm
+
+
 def run_recall_by_subject(root, data_root):
     """Run recall of full per subject (test samples matched to subjects by the loader order)."""
     esp = os.path.join(data_root, "room_02", "esp", "rx_00")
@@ -170,6 +222,7 @@ def main():
 
     tab, ratio = fig_heatmap(args.root, os.path.join(out_dir, "fig_error_heatmap.png"))
     print(tab.to_string())
+    print(fig_confusion(args.root, os.path.join(out_dir, "fig_confusion_full.png")))
     m, rec = fig_walk_run(args.root, args.data_root, os.path.join(out_dir, "fig_walk_run_speed.png"))
     print(m.round(2).to_string())
     print({k: (round(v[0], 1), v[1]) for k, v in sorted(rec.items())})
