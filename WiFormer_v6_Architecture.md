@@ -43,6 +43,10 @@ Lý do chọn số lớp Khối 3 khoảng K/5: chuỗi càng nhiều khoảnh k
 
 ## 4. Luồng xử lý
 
+Hình nhánh hình dạng (một khoảnh khắc): [doc/wiformer_v6_shape_branch.svg](doc/wiformer_v6_shape_branch.svg)
+
+![Nhánh hình dạng v6](doc/wiformer_v6_shape_branch.svg)
+
 (R = số RX, A = số anten mỗi RX, S = số subcarrier, K = số khoảnh khắc, W = độ dài cửa sổ, D = 64)
 
 | Bước | Phép tính | Kích thước |
