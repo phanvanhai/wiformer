@@ -24,8 +24,9 @@
 #   UT_VARIANTS = ['nonorm']   min-max toàn cục theo train (giống AMCS-TCN)        <- đang điền sẵn (seed 42)
 #   UT_VARIANTS = ['full']     z-score theo RX (chuẩn hoá của mô hình chính)
 #
-# SSHAR-ESP, chéo người (SSHAR_CASE = fold 0..4): chỉ cần cho biến thể mới, các biến thể dưới đây
-#   đã có ở v5 (giống hệt v6).
+# SSHAR-ESP, chéo người: SSHAR_CASES = danh sách fold 0..4, chạy lần lượt trong một phiên. ~3 h / fold,
+#   một phiên Kaggle tối đa ~12 h -> tối đa 3 fold / phiên (vd account 1: [0, 1, 2], account 2: [3, 4]).
+#   Chỉ cần cho biến thể mới, các biến thể dưới đây đã có ở v5 (giống hệt v6).
 #   SSHAR_VARIANTS = ['minmax']   min-max toàn cục theo train của fold (như AMCS-TCN), 5 fold   <- đang điền sẵn
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -73,11 +74,11 @@ MODEL      = 'wiformer_v6'
 DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
 
 # ----- dùng khi DATASET = 'sshar_esp' (chéo người, mỗi account 1 fold) -----
-SSHAR_CASE     = 0                 # fold 0..4
+SSHAR_CASES    = [0, 1, 2]         # danh sách fold 0..4, chạy lần lượt (tối đa 3 fold / phiên ~12 h)
 SSHAR_VARIANTS = ['minmax']
 SSHAR_SEEDS    = [42]
 SSHAR_EXTRA    = ''
-SSHAR_RUN_TAG  = f'sshar_v6_minmax_c{SSHAR_CASE}'
+SSHAR_RUN_TAG  = 'sshar_v6_minmax_c' + ''.join(map(str, SSHAR_CASES))
 
 # ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
 UT_VARIANTS    = ['nonorm']        # nonorm (min-max toàn cục, như AMCS-TCN) | full (z-score theo RX)
@@ -89,17 +90,19 @@ PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/resu
 # -------------------------------------------------------------
 
 if DATASET == 'sshar_esp':
-    SPLIT_MODE, CASE = 'user', SSHAR_CASE
+    SPLIT_MODE, CASES = 'user', list(SSHAR_CASES)
+    assert CASES and all(c in range(5) for c in CASES), 'SSHAR_CASES: các fold trong 0..4'
+    assert len(CASES) <= 3, 'quá 3 fold (~9 h) sẽ vượt giới hạn ~12 h của một phiên Kaggle'
     VARIANTS, SEEDS, EXTRA, RUN_TAG = SSHAR_VARIANTS, SSHAR_SEEDS, SSHAR_EXTRA, SSHAR_RUN_TAG
     assert not any(v.startswith('nonorm') for v in VARIANTS), 'biến thể nonorm* chỉ dùng cho UT_HAR'
     assert '1,1,0.8,1,0.8,1.5,2' not in EXTRA, 'class weight này là của UT_HAR'
 elif DATASET == 'ut_har':
-    SPLIT_MODE, CASE = 'user', 0   # UT_HAR bỏ qua hai biến này
+    SPLIT_MODE, CASES = 'user', [0]   # UT_HAR bỏ qua hai biến này (một split cố định)
     VARIANTS, SEEDS, EXTRA, RUN_TAG = UT_VARIANTS, UT_SEEDS, UT_EXTRA, UT_RUN_TAG
     assert 'minmax' not in VARIANTS, "biến thể minmax chỉ dùng cho SSHAR (UT_HAR: dùng 'nonorm')"
 else:
     raise ValueError(f'DATASET phải là sshar_esp hoặc ut_har, không phải {DATASET!r}')
-print(f'DATASET = {DATASET} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
+print(f'DATASET = {DATASET} | FOLDS = {CASES} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
 
 import os, subprocess, shutil, shlex, time
 from pathlib import Path
@@ -131,11 +134,14 @@ if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong sẽ b
     shutil.copytree(PREV_RESULTS, RESULT_BASE, dirs_exist_ok=True)
 
 t0 = time.time()
-run(['python', '-u', 'ablation.py', f'--model={MODEL}', f'--data_root={DATA_ROOT}',
-     f'--dataset={DATASET}', f'--result_root={RESULT_BASE}', '--skip_done',
-     f'--split_mode={SPLIT_MODE}', f'--case_split={CASE}',
-     '--seeds', *map(str, SEEDS),
-     '--variants', *VARIANTS, '--extra', *shlex.split(EXTRA)])
+for CASE in CASES:                                       # mỗi fold một lần gọi; thư mục run có số fold
+    tf = time.time()
+    run(['python', '-u', 'ablation.py', f'--model={MODEL}', f'--data_root={DATA_ROOT}',
+         f'--dataset={DATASET}', f'--result_root={RESULT_BASE}', '--skip_done',
+         f'--split_mode={SPLIT_MODE}', f'--case_split={CASE}',
+         '--seeds', *map(str, SEEDS),
+         '--variants', *VARIANTS, '--extra', *shlex.split(EXTRA)])
+    print(f'[fold {CASE}] {(time.time() - tf) / 3600:.2f} h', flush=True)
 print(f'\nTotal time: {(time.time() - t0) / 3600:.2f} h')
 
 # Kiểm tra: mọi run đúng dataset
