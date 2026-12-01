@@ -31,7 +31,9 @@
 #     / '--epochs=200' / '--epochs=200 --class_weights=...'        (xong, seed 42: không cải thiện test)
 #   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--k2_bias=none'               (Khối 2 không bias vị trí)
 #   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--window=64 --k3_layers=3'    (khoảnh khắc 0.51 s, K = 6, Khối 3: 3 lớp)
-#   UT_VARIANTS = ['nonorm_abs']   seed 42      (nonorm + embedding subcarrier tuyệt đối ở Khối 2)   <- đang điền sẵn
+#   UT_VARIANTS = ['nonorm_abs']   seed 42      (xong: val 98.6 nhưng test 95.8)
+#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--v5_ablation=shape_mean'     (Khối 2 = trung bình các token)
+#   UT_VARIANTS = ['nonorm_ant']   seed 42      (1 RX: gộp 3 anten mỗi subcarrier, Khối 2 trên 30 token)   <- đang điền sẵn
 #   5 seed: UT_SEEDS = [42, 3407, 1024, 2024, 0]
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -54,6 +56,8 @@
 #   abs_sub     full + embedding học được theo chỉ số subcarrier E[s] (dùng chung cho các RX và
 #               khoảnh khắc) cộng vào token của Khối 2 (--k2_abs=sub)
 #   nonorm_abs  CHỈ UT_HAR: nonorm + --k2_abs=sub (vân tay mức biên độ theo kênh trong Khối 2)
+#   nonorm_ant  CHỈ UT_HAR: nonorm + --ant_merge: góc nhìn = RX, 3 anten của một subcarrier gộp
+#               Linear(3D -> D) thành 1 token, Khối 2 attention trên 1 RX x 30 subcarrier
 #
 # ------------------------------- EXTRA ----------------------------------
 # Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
@@ -91,10 +95,10 @@ SSHAR_EXTRA    = ''
 SSHAR_RUN_TAG  = f'sshar_v5_abs_sub_c{SSHAR_CASE}'
 
 # ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
-UT_VARIANTS    = ['nonorm_abs']    # full (z-score theo RX) | nonorm (min-max toàn cục, như AMCS-TCN)
+UT_VARIANTS    = ['nonorm_ant']    # full (z-score theo RX) | nonorm (min-max toàn cục, như AMCS-TCN)
 UT_SEEDS       = [42]
 UT_EXTRA       = ''
-UT_RUN_TAG     = 'ut_har_v5_nonorm_abs'
+UT_RUN_TAG     = 'ut_har_v5_nonorm_ant'
 
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------

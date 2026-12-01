@@ -52,6 +52,11 @@ Ablations (everything else as full):
   speed_level     : per-channel level of each moment added to the speed branch (UT_HAR nonorm)
   k2_abs="sub"    : learned absolute subcarrier embedding E[s] added to the Block 2 tokens
                     (shared by RX and moments; per-channel level fingerprint)
+  ant_merge       : the view is the RX, not the antenna. All antennas are kept; the Conv tokens of
+                    the n_ant antennas of the same (rx, sub) are merged by Linear(n_ant*D, D) before
+                    Block 2, so Block 2 attends over R*S tokens (UT_HAR: 1 RX x 30 subcarriers).
+                    Speed branch: spectrum averaged over all R*n_ant*S channels. Norm: mean per
+                    (rx, ant, sub), one std per (sample, rx). No effect on data with one antenna.
   (spec_win="rect" = no window before the FFT; kept as an option only).
 """
 
@@ -72,6 +77,11 @@ DATASET_CFG = {
     "sshar_asus": {"n_rx": 3, "n_ant": 4, "n_sub": 56},
     "xrf55": {"n_rx": 3, "n_ant": 3, "n_sub": 30},
     "ut_har": {"n_rx": 3, "n_ant": 1, "n_sub": 30},
+}
+# ant_merge=True: the real layout (antennas of one RX = one view). UT_HAR: 1 receiver x 3 antennas
+# (same 90-channel order as above: antenna-major, 30 subcarriers each)
+DATASET_CFG_ANT = {
+    "ut_har": {"n_rx": 1, "n_ant": 3, "n_sub": 30},
 }
 
 DATASET_FS = {
@@ -443,6 +453,7 @@ class WiFormerV5(BaseModel):
         speed_level=False,
         k2_bias="rel",
         k2_abs="none",
+        ant_merge=False,
         **kwargs,
     ):
         super().__init__(input_shape=input_shape, num_classes=num_classes)
@@ -467,12 +478,16 @@ class WiFormerV5(BaseModel):
             k3_layers = 0                                                 # Block 3 = mean over moments
 
         name = (dataset or "").lower()
-        cfg = dict(DATASET_CFG.get(name, {}))
+        cfg = dict((DATASET_CFG_ANT if ant_merge and name in DATASET_CFG_ANT else DATASET_CFG).get(name, {}))
         self.n_rx = n_rx or cfg.get("n_rx")
         self.n_ant = n_ant or cfg.get("n_ant", 1)
         self.n_sub = n_sub or cfg.get("n_sub")
         if self.n_rx is None or self.n_sub is None:
             raise ValueError(f"WiFormerV5: unknown layout for dataset '{dataset}'. Pass n_rx / n_ant / n_sub.")
+        if ant_merge and self.n_ant < 2:
+            raise ValueError(f"WiFormerV5: ant_merge needs several antennas per RX, '{dataset}' has n_ant={self.n_ant}")
+        self.ant_merge = ant_merge
+        self.n_ant_used = self.n_ant if ant_merge else 1                 # antennas kept per RX
         T = input_shape[-1]
         if math.prod(input_shape[:-1]) != self.n_rx * self.n_ant * self.n_sub:
             raise ValueError(f"WiFormerV5: input_shape {tuple(input_shape)} does not match "
@@ -491,7 +506,8 @@ class WiFormerV5(BaseModel):
         dur = f"{window / self.fs:.3f} s" if self.fs else "fs unknown"
         print(f"[WiFormerV5] window W={window} ({dur}), stride={stride}, n_win={self.n_win}, "
               f"norm={norm}, mod_drop={mod_drop}, spec_win={spec_win}, fusion={fusion}, k3_bias={k3_bias}, "
-              f"speed_level={speed_level}, k2_bias={k2_bias}, k2_abs={k2_abs}, ablation={ablation}")
+              f"speed_level={speed_level}, k2_bias={k2_bias}, k2_abs={k2_abs}, ant_merge={ant_merge} (R={self.n_rx}, ant={self.n_ant_used}, S={self.n_sub}), "
+              f"ablation={ablation}")
 
         k2_ff = k2_ff or 4 * d_model
         k3_ff = k3_ff or 4 * d_model
@@ -501,12 +517,15 @@ class WiFormerV5(BaseModel):
             # shape: per-channel waveform tokens -> selective aggregation over channels
             self.conv = ConvExtractor(d_model, feat, window, k1_conv, k1_pool)
             self.token = nn.Linear(d_model, d_model)
+            if ant_merge:                                                 # antennas of one (rx, sub) -> 1 token
+                self.ant_fuse = nn.Linear(self.n_ant_used * d_model, d_model)
             self.block2 = RxSubAttention(R, S, d_model, k2_heads, k2_layers, k2_ff, dropout,
                                          activation, norm_first, pool=ablation == "shape_mean",
                                          bias=k2_bias, abs_pe=k2_abs)
         if ablation != "wo_speed":
             # speed: spectrum averaged over all channels
-            self.speed = SpeedBranch(window, d_model, spec_win, n_level=R * S if speed_level else 0)
+            self.speed = SpeedBranch(window, d_model, spec_win,
+                                     n_level=R * self.n_ant_used * S if speed_level else 0)
         # one branch (wo_shape: a_k, wo_speed: h_k): z_k = Linear(D, D)(branch)
         if ablation in SINGLE_BRANCH:
             self.fusion = nn.Linear(d_model, d_model)
@@ -534,23 +553,30 @@ class WiFormerV5(BaseModel):
                 nn.init.trunc_normal_(blk.cls_token, std=0.02)
 
     def preprocess(self, x):
+        # -> (B, R * A, S, T), A = antennas kept per RX (1, or n_ant with ant_merge)
         B, T = x.shape[0], x.shape[-1]
-        x = x.reshape(B, self.n_rx, self.n_ant, self.n_sub, T)[:, :, 0]
-        if self.norm == "none":
-            return x
-        x = x - x.mean(dim=-1, keepdim=True)                              # static level per (rx, sub)
-        std = x.flatten(2).std(dim=-1).view(B, self.n_rx, 1, 1) + 1e-6    # one std per (sample, rx)
-        return x / std
+        R, A, S = self.n_rx, self.n_ant_used, self.n_sub
+        x = x.reshape(B, R, self.n_ant, S, T)
+        x = x if self.ant_merge else x[:, :, :1]                          # (B, R, A, S, T)
+        if self.norm != "none":
+            x = x - x.mean(dim=-1, keepdim=True)                          # static level per (rx, ant, sub)
+            std = x.flatten(2).std(dim=-1).view(B, R, 1, 1, 1) + 1e-6     # one std per (sample, rx)
+            x = x / std
+        return x.reshape(B, R * A, S, T)
 
     def forward(self, x):
-        x = self.preprocess(x)                                            # (B, R, S, T)
-        B, R, S, _ = x.shape
-        seg = x.unfold(-1, self.window, self.stride)                      # (B, R, S, K, W)
+        x = self.preprocess(x)                                            # (B, C = R*A, S, T)
+        B, C, S, _ = x.shape
+        seg = x.unfold(-1, self.window, self.stride)                      # (B, C, S, K, W)
         K = seg.shape[3]
         if self.ablation == "wo_shape":
             return self.classifier(self.block3(self.fusion(self.speed(seg))))
         v = self.token(self.conv(seg.permute(0, 1, 3, 2, 4).reshape(-1, self.window)))
-        h = self.block2(v.reshape(B, R, K, S, -1))                        # shape  (B, K, D)
+        v = v.reshape(B, C, K, S, -1)                                     # (B, C, K, S, D)
+        if self.ant_merge:                                                # (B, R, A, K, S, D) -> (B, R, K, S, A*D)
+            R, A, D = self.n_rx, self.n_ant_used, v.shape[-1]
+            v = self.ant_fuse(v.reshape(B, R, A, K, S, D).permute(0, 1, 3, 4, 2, 5).reshape(B, R, K, S, A * D))
+        h = self.block2(v)                                                # shape  (B, K, D)
         if self.ablation == "wo_speed":
             return self.classifier(self.block3(self.fusion(h)))
         a = self.speed(seg)                                               # speed  (B, K, D)

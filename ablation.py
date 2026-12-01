@@ -198,6 +198,10 @@ V5_VARIANTS = {
     # UT_HAR only: nonorm + absolute subcarrier embedding (per-channel level fingerprint in Block 2)
     "nonorm_abs": ("Norm", "UT_HAR: nonorm + absolute subcarrier embedding E[s] in Block 2",
                    ["--v5_ablation=full", "--norm=none", "--ut_har_norm=minmax_train", "--k2_abs=sub"]),
+    # UT_HAR only: nonorm + view = RX (1 receiver): the 3 antennas of a subcarrier merged into one token,
+    # Block 2 attends over the 30 subcarriers
+    "nonorm_ant": ("Norm", "UT_HAR: nonorm + antennas merged per subcarrier (1 RX x 30 tokens in Block 2)",
+                   ["--v5_ablation=full", "--norm=none", "--ut_har_norm=minmax_train", "--ant_merge"]),
 }
 V5_SETS = {
     "A": ["full", "gate", "wo_shape"],

@@ -369,6 +369,10 @@ def parse_args():
                         help="WiFormer v5 Block 2 absolute position: none (default); sub = learned embedding "
                              "of the subcarrier index, shared by RX and moments, added to the channel tokens "
                              "(ablation abs_sub / nonorm_abs)")
+    parser.add_argument("--ant_merge", action="store_true",
+                        help="WiFormer v5: the view is the RX, not the antenna. Keep all antennas, merge the "
+                             "tokens of the antennas of one (rx, sub) by Linear(n_ant*D, D) before Block 2 "
+                             "(UT_HAR: 1 RX x 3 antennas x 30 subcarriers; ablation nonorm_ant)")
     parser.add_argument("--speed_level", action="store_true",
                         help="WiFormer v5 speed branch: add the mean amplitude of every channel in each window "
                              "(static level pattern = posture), Linear(R*S, D). For data where the level is kept "
@@ -639,6 +643,7 @@ def main():
             speed_level=args.speed_level,
             k2_bias=args.k2_bias,
             k2_abs=args.k2_abs,
+            ant_merge=args.ant_merge,
             window_sec=args.window_sec,
             fs=args.fs,
             window=args.window,
