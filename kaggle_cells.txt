@@ -19,7 +19,8 @@
 #   SSHAR_VARIANTS = ['full'] (~3.3 h) | ['gate', 'wo_shape'] | ['wo_mdrop', 'wo_speed', 'shape_mean']
 #   | ['wo_order', 'sym_bias', 'no_overlap', 'no_win']        (tất cả xong 5 fold: results/v5/sshar_cross_user)
 #   SSHAR_VARIANTS = ['full_level']   (fold 0 xong: kém full 18 điểm)
-#   SSHAR_VARIANTS = ['k2_nobias']    (Khối 2 không bias vị trí; fold 0, 1)   <- đang điền sẵn
+#   SSHAR_VARIANTS = ['k2_nobias']    (Khối 2 không bias vị trí; fold 0, 1)
+#   SSHAR_VARIANTS = ['full'], SSHAR_EXTRA = '--window=96'   (khoảnh khắc 0.48 s, K = 19; fold 0, 1)   <- đang điền sẵn
 #
 # UT_HAR (split có sẵn), ~45 phút / seed:
 #   UT_VARIANTS = ['full']         SEEDS 5 seed                          (xong: z-score theo RX)
@@ -27,7 +28,8 @@
 #   UT_VARIANTS = ['nonorm_level'] SEEDS 5 seed                          (xong: + mức tín hiệu theo kênh)
 #   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2' / '--mod_drop=0'
 #     / '--epochs=200' / '--epochs=200 --class_weights=...'        (xong, seed 42: không cải thiện test)
-#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--k2_bias=none'               (Khối 2 không bias vị trí)   <- đang điền sẵn
+#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--k2_bias=none'               (Khối 2 không bias vị trí)
+#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--window=64'                  (khoảnh khắc 0.51 s, K = 6)   <- đang điền sẵn
 #   5 seed: UT_SEEDS = [42, 3407, 1024, 2024, 0]
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -78,16 +80,16 @@ DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add In
 
 # ----- dùng khi DATASET = 'sshar_esp' (chéo người, mỗi account 1 fold) -----
 SSHAR_CASE     = 0                 # fold 0..4
-SSHAR_VARIANTS = ['k2_nobias']
+SSHAR_VARIANTS = ['full']
 SSHAR_SEEDS    = [42]
-SSHAR_EXTRA    = ''
-SSHAR_RUN_TAG  = f'sshar_v5_k2_nobias_c{SSHAR_CASE}'
+SSHAR_EXTRA    = '--window=96'          # W = 96 (0.48 s), stride 48, K = 19, Khối 3 giữ 6 lớp
+SSHAR_RUN_TAG  = f'sshar_v5_full_w96_c{SSHAR_CASE}'
 
 # ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
 UT_VARIANTS    = ['nonorm']        # full (z-score theo RX) | nonorm (min-max toàn cục, như AMCS-TCN)
 UT_SEEDS       = [42]
-UT_EXTRA       = '--k2_bias=none'
-UT_RUN_TAG     = 'ut_har_v5_nonorm_k2_nobias'
+UT_EXTRA       = '--window=64'            # W = 64 (0.51 s), stride 32, K = 6
+UT_RUN_TAG     = 'ut_har_v5_nonorm_w64'
 
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------
