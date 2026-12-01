@@ -192,6 +192,12 @@ V5_VARIANTS = {
     # UT_HAR only: nonorm + per-channel amplitude level of each moment in the speed branch
     "nonorm_level": ("Norm", "UT_HAR: nonorm + per-channel level of each moment added to the speed branch",
                      ["--v5_ablation=full", "--norm=none", "--ut_har_norm=minmax_train", "--speed_level"]),
+    # full + learned absolute subcarrier embedding in Block 2 (tokens know their subcarrier)
+    "abs_sub": ("Block 2", "full + absolute subcarrier embedding E[s] in Block 2 (--k2_abs=sub)",
+                ["--v5_ablation=full", "--k2_abs=sub"]),
+    # UT_HAR only: nonorm + absolute subcarrier embedding (per-channel level fingerprint in Block 2)
+    "nonorm_abs": ("Norm", "UT_HAR: nonorm + absolute subcarrier embedding E[s] in Block 2",
+                   ["--v5_ablation=full", "--norm=none", "--ut_har_norm=minmax_train", "--k2_abs=sub"]),
 }
 V5_SETS = {
     "A": ["full", "gate", "wo_shape"],

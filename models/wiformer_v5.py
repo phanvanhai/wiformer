@@ -50,6 +50,8 @@ Ablations (everything else as full):
   mod_drop=0, stride=W (no overlap), window=T (one moment): through the CLI
   k2_bias="none"  : Block 2 without positional bias (plain attention over the set of channels)
   speed_level     : per-channel level of each moment added to the speed branch (UT_HAR nonorm)
+  k2_abs="sub"    : learned absolute subcarrier embedding E[s] added to the Block 2 tokens
+                    (shared by RX and moments; per-channel level fingerprint)
   (spec_win="rect" = no window before the FFT; kept as an option only).
 """
 
@@ -203,19 +205,27 @@ class RxSubAttention(nn.Module):
     pool=True (ablation wo_block2): mean over the R*S tokens.
     bias="none" (ablation): no positional bias at all -> plain attention over the set of channels
     (content only, invariant to any permutation of the channels).
+    abs_pe="sub" (ablation): learned absolute embedding E[s] of the subcarrier index, shared by
+    all RX and all moments, added to the channel tokens (zero init) -> the tokens know which
+    subcarrier they are (per-channel level profile); still equivariant to permuting the RX.
     """
 
     def __init__(self, n_view, n_sub, d_model, n_heads, n_layers, dim_ff, dropout,
-                 activation="gelu", norm_first=True, pool=False, bias="rel"):
+                 activation="gelu", norm_first=True, pool=False, bias="rel", abs_pe="none"):
         super().__init__()
         self.pool = pool
         if bias not in ("rel", "none"):
             raise ValueError(f"RxSubAttention: bias must be 'rel' or 'none', got '{bias}'")
+        if abs_pe not in ("none", "sub"):
+            raise ValueError(f"RxSubAttention: abs_pe must be 'none' or 'sub', got '{abs_pe}'")
         self.bias_mode = bias
+        self.abs_pe = abs_pe
         if pool:
             return
         self.n_heads = n_heads
         self.cls_token = nn.Parameter(torch.zeros(1, 1, d_model))
+        if abs_pe == "sub":
+            self.sub_emb = nn.Parameter(torch.zeros(n_sub, d_model))    # E[s], shared by RX / moments
         if bias == "rel":
             self.sub_bias = nn.Parameter(torch.zeros(n_heads, n_sub))
             self.cross_bias = nn.Parameter(torch.zeros(n_heads))
@@ -246,6 +256,8 @@ class RxSubAttention(nn.Module):
         x = x.permute(0, 2, 1, 3, 4).reshape(B * K, R * S, D)
         if self.pool:
             return x.mean(dim=1).reshape(B, K, D)
+        if self.abs_pe == "sub":                                         # token order: (view, sub)
+            x = (x.view(B * K, R, S, D) + self.sub_emb).reshape(B * K, R * S, D)
         x = torch.cat([self.cls_token.expand(B * K, -1, -1), x], dim=1)
         bias = self.bias()
         for layer in self.layers:
@@ -430,6 +442,7 @@ class WiFormerV5(BaseModel):
         k3_bias="signed",
         speed_level=False,
         k2_bias="rel",
+        k2_abs="none",
         **kwargs,
     ):
         super().__init__(input_shape=input_shape, num_classes=num_classes)
@@ -478,7 +491,7 @@ class WiFormerV5(BaseModel):
         dur = f"{window / self.fs:.3f} s" if self.fs else "fs unknown"
         print(f"[WiFormerV5] window W={window} ({dur}), stride={stride}, n_win={self.n_win}, "
               f"norm={norm}, mod_drop={mod_drop}, spec_win={spec_win}, fusion={fusion}, k3_bias={k3_bias}, "
-              f"speed_level={speed_level}, k2_bias={k2_bias}, ablation={ablation}")
+              f"speed_level={speed_level}, k2_bias={k2_bias}, k2_abs={k2_abs}, ablation={ablation}")
 
         k2_ff = k2_ff or 4 * d_model
         k3_ff = k3_ff or 4 * d_model
@@ -490,7 +503,7 @@ class WiFormerV5(BaseModel):
             self.token = nn.Linear(d_model, d_model)
             self.block2 = RxSubAttention(R, S, d_model, k2_heads, k2_layers, k2_ff, dropout,
                                          activation, norm_first, pool=ablation == "shape_mean",
-                                         bias=k2_bias)
+                                         bias=k2_bias, abs_pe=k2_abs)
         if ablation != "wo_speed":
             # speed: spectrum averaged over all channels
             self.speed = SpeedBranch(window, d_model, spec_win, n_level=R * S if speed_level else 0)

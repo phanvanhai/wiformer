@@ -20,7 +20,8 @@
 #   | ['wo_order', 'sym_bias', 'no_overlap', 'no_win']        (tất cả xong 5 fold: results/v5/sshar_cross_user)
 #   SSHAR_VARIANTS = ['full_level']   (fold 0 xong: kém full 18 điểm)
 #   SSHAR_VARIANTS = ['k2_nobias']    (Khối 2 không bias vị trí; fold 0, 1)
-#   SSHAR_VARIANTS = ['full'], SSHAR_EXTRA = '--window=96'   (khoảnh khắc 0.48 s, K = 19; fold 0, 1)   <- đang điền sẵn
+#   SSHAR_VARIANTS = ['full'], SSHAR_EXTRA = '--window=96'   (khoảnh khắc 0.48 s, K = 19; fold 0, 1)
+#   SSHAR_VARIANTS = ['abs_sub']      (Khối 2 + embedding vị trí tuyệt đối theo subcarrier; fold 0)   <- đang điền sẵn
 #
 # UT_HAR (split có sẵn), ~45 phút / seed:
 #   UT_VARIANTS = ['full']         SEEDS 5 seed                          (xong: z-score theo RX)
@@ -29,7 +30,8 @@
 #   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2' / '--mod_drop=0'
 #     / '--epochs=200' / '--epochs=200 --class_weights=...'        (xong, seed 42: không cải thiện test)
 #   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--k2_bias=none'               (Khối 2 không bias vị trí)
-#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--window=64 --k3_layers=3'    (khoảnh khắc 0.51 s, K = 6, Khối 3: 3 lớp)   <- đang điền sẵn
+#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--window=64 --k3_layers=3'    (khoảnh khắc 0.51 s, K = 6, Khối 3: 3 lớp)
+#   UT_VARIANTS = ['nonorm_abs']   seed 42      (nonorm + embedding subcarrier tuyệt đối ở Khối 2)   <- đang điền sẵn
 #   5 seed: UT_SEEDS = [42, 3407, 1024, 2024, 0]
 #
 # ------------------------------ BIẾN THỂ --------------------------------
@@ -49,6 +51,9 @@
 #               với chuẩn hoá theo mẫu, đó là độ lệch chậm so với mức trung bình của mẫu
 #   nonorm_level CHỈ UT_HAR: nonorm + biên độ trung bình từng kênh của mỗi khoảnh khắc (Linear(R*S, D))
 #               cộng vào nhánh tốc độ (--speed_level)
+#   abs_sub     full + embedding học được theo chỉ số subcarrier E[s] (dùng chung cho các RX và
+#               khoảnh khắc) cộng vào token của Khối 2 (--k2_abs=sub)
+#   nonorm_abs  CHỈ UT_HAR: nonorm + --k2_abs=sub (vân tay mức biên độ theo kênh trong Khối 2)
 #
 # ------------------------------- EXTRA ----------------------------------
 # Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
@@ -80,16 +85,16 @@ DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add In
 
 # ----- dùng khi DATASET = 'sshar_esp' (chéo người, mỗi account 1 fold) -----
 SSHAR_CASE     = 0                 # fold 0..4
-SSHAR_VARIANTS = ['full']
+SSHAR_VARIANTS = ['abs_sub']
 SSHAR_SEEDS    = [42]
-SSHAR_EXTRA    = '--window=96'          # W = 96 (0.48 s), stride 48, K = 19, Khối 3 giữ 6 lớp
-SSHAR_RUN_TAG  = f'sshar_v5_full_w96_c{SSHAR_CASE}'
+SSHAR_EXTRA    = ''
+SSHAR_RUN_TAG  = f'sshar_v5_abs_sub_c{SSHAR_CASE}'
 
 # ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
-UT_VARIANTS    = ['nonorm']        # full (z-score theo RX) | nonorm (min-max toàn cục, như AMCS-TCN)
+UT_VARIANTS    = ['nonorm_abs']    # full (z-score theo RX) | nonorm (min-max toàn cục, như AMCS-TCN)
 UT_SEEDS       = [42]
-UT_EXTRA       = '--window=64 --k3_layers=3'   # W = 64 (0.51 s), stride 32, K = 6, Khối 3: 3 lớp
-UT_RUN_TAG     = 'ut_har_v5_nonorm_w64_k3l3'
+UT_EXTRA       = ''
+UT_RUN_TAG     = 'ut_har_v5_nonorm_abs'
 
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------

@@ -365,6 +365,10 @@ def parse_args():
                         help="WiFormer v5 Block 2 positional bias: rel = |ds| within a RX + constant across "
                              "RX + CLS (default); none = no positional bias, plain attention over the set of "
                              "channels (ablation k2_nobias)")
+    parser.add_argument("--k2_abs", type=str, default="none", choices=["none", "sub"],
+                        help="WiFormer v5 Block 2 absolute position: none (default); sub = learned embedding "
+                             "of the subcarrier index, shared by RX and moments, added to the channel tokens "
+                             "(ablation abs_sub / nonorm_abs)")
     parser.add_argument("--speed_level", action="store_true",
                         help="WiFormer v5 speed branch: add the mean amplitude of every channel in each window "
                              "(static level pattern = posture), Linear(R*S, D). For data where the level is kept "
@@ -634,6 +638,7 @@ def main():
             k3_bias=args.k3_bias,
             speed_level=args.speed_level,
             k2_bias=args.k2_bias,
+            k2_abs=args.k2_abs,
             window_sec=args.window_sec,
             fs=args.fs,
             window=args.window,
