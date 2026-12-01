@@ -1,257 +1,258 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1224" viewBox="0 0 900 1224" font-family="Arial, Helvetica, sans-serif">
-<defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#444"/></marker></defs>
-<rect width="900" height="1224" fill="#ffffff"/>
-<text x="450.0" y="34" font-size="21" text-anchor="middle" font-weight="bold" fill="#222">WiFormer v6 — nhánh hình dạng (một khoảnh khắc k)</text>
-<text x="450.0" y="58" font-size="13" text-anchor="middle" font-weight="normal" fill="#555">Kích thước theo UT-HAR: 1 RX × 3 anten × 30 subcarrier, W = 32 mẫu.  SSHAR-ESP: xem bảng cuối hình.</text>
-<rect x="65.0" y="78" width="230" height="140" rx="8" fill="#e8f1fb" stroke="#5b8bc9" stroke-width="1.2"/>
-<text x="180" y="98" font-size="14" text-anchor="middle" font-weight="bold" fill="#2c5a96">anten 0</text>
-<text x="79.0" y="123" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s0</text>
-<rect x="105.0" y="112" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="109.0,119.0 113.3,121.4 117.6,123.3 121.9,124.3 126.2,124.2 130.5,123.1 134.8,121.2 139.1,119.0 143.4,116.8 147.7,115.2 152.0,114.4 156.3,114.6 160.6,115.6 164.9,117.3 169.2,119.1 173.5,120.7 177.8,121.8 182.1,122.3 186.4,122.1 190.7,121.3 195.0,120.2 199.3,118.9 203.6,117.9 207.9,117.2 212.2,117.0 216.5,117.1 220.8,117.7 225.1,118.3 229.4,119.1 233.7,119.7 238.0,120.1 242.3,120.2 246.6,120.1 250.9,119.9 255.2,119.4 259.5,119.0 263.8,118.5 268.1,118.1 272.4,117.8 276.7,117.8 281.0,118.0" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="79.0" y="143" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s1</text>
-<rect x="105.0" y="132" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="109.0,142.8 113.3,143.3 117.6,142.4 121.9,140.5 126.2,138.3 130.5,136.5 134.8,135.7 139.1,136.0 143.4,137.2 147.7,138.8 152.0,140.3 156.3,141.1 160.6,141.2 164.9,140.6 169.2,139.6 173.5,138.5 177.8,137.8 182.1,137.5 186.4,137.7 190.7,138.3 195.0,139.0 199.3,139.7 203.6,140.0 207.9,140.1 212.2,139.8 216.5,139.2 220.8,138.6 225.1,138.0 229.4,137.7 233.7,137.9 238.0,138.4 242.3,139.2 246.6,140.1 250.9,140.7 255.2,140.9 259.5,140.4 263.8,139.3 268.1,137.9 272.4,136.7 276.7,136.1 281.0,136.5" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="79.0" y="163" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s2</text>
-<rect x="105.0" y="152" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="109.0,161.2 113.3,159.9 117.6,158.4 121.9,157.4 126.2,157.3 130.5,157.9 134.8,159.0 139.1,159.9 143.4,160.3 147.7,160.0 152.0,159.4 156.3,158.6 160.6,158.0 164.9,157.9 169.2,158.3 173.5,159.1 177.8,159.9 182.1,160.3 186.4,160.1 190.7,159.3 195.0,158.3 199.3,157.4 203.6,157.3 207.9,158.0 212.2,159.4 216.5,160.8 220.8,161.5 225.1,161.0 229.4,159.3 233.7,157.3 238.0,155.8 242.3,155.9 246.6,157.5 250.9,160.1 255.2,162.4 259.5,163.2 263.8,161.9 268.1,159.0 272.4,155.9 276.7,154.2 281.0,154.7" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="79.0" y="183" font-size="11" text-anchor="start" font-weight="normal" fill="#333">…</text>
-<text x="79.0" y="203" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s29</text>
-<rect x="105.0" y="192" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="109.0,199.2 113.3,198.3 117.6,197.9 121.9,198.2 126.2,199.1 130.5,200.0 134.8,200.3 139.1,199.7 143.4,198.6 147.7,197.6 152.0,197.4 156.3,198.4 160.6,200.0 164.9,201.1 169.2,200.9 173.5,199.3 177.8,197.2 182.1,196.1 186.4,196.9 190.7,199.4 195.0,201.8 199.3,202.6 203.6,200.9 207.9,197.7 212.2,195.1 216.5,195.0 220.8,197.7 225.1,201.5 229.4,203.8 233.7,203.0 238.0,199.4 242.3,195.4 246.6,193.7 250.9,195.5 255.2,199.8 259.5,203.6 263.8,204.3 268.1,201.5 272.4,197.1 276.7,193.9 281.0,194.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<rect x="335.0" y="78" width="230" height="140" rx="8" fill="#e8f1fb" stroke="#5b8bc9" stroke-width="1.2"/>
-<text x="450" y="98" font-size="14" text-anchor="middle" font-weight="bold" fill="#2c5a96">anten 1</text>
-<text x="349.0" y="123" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s0</text>
-<rect x="375.0" y="112" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="379.0,123.6 383.3,124.5 387.6,124.2 391.9,122.9 396.2,120.8 400.5,118.4 404.8,116.3 409.1,114.7 413.4,114.1 417.7,114.5 422.0,115.7 426.3,117.5 430.6,119.5 434.9,121.2 439.2,122.4 443.5,122.8 447.8,122.4 452.1,121.4 456.4,120.0 460.7,118.6 465.0,117.5 469.3,116.8 473.6,116.6 477.9,116.9 482.2,117.6 486.5,118.4 490.8,119.2 495.1,119.9 499.4,120.3 503.7,120.4 508.0,120.2 512.3,119.8 516.6,119.4 520.9,118.8 525.2,118.4 529.5,118.1 533.8,117.9 538.1,117.9 542.4,118.2 546.7,118.6 551.0,119.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="349.0" y="143" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s1</text>
-<rect x="375.0" y="132" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="379.0,143.1 383.3,141.3 387.6,138.9 391.9,136.8 396.2,135.5 400.5,135.5 404.8,136.6 409.1,138.3 413.4,140.0 417.7,141.2 422.0,141.6 426.3,141.1 430.6,140.0 434.9,138.8 439.2,137.8 443.5,137.3 447.8,137.4 452.1,138.0 456.4,138.8 460.7,139.6 465.0,140.1 469.3,140.2 473.6,139.9 477.9,139.4 482.2,138.8 486.5,138.2 490.8,137.9 495.1,137.9 499.4,138.3 503.7,139.0 508.0,139.8 512.3,140.4 516.6,140.7 520.9,140.4 525.2,139.5 529.5,138.4 533.8,137.2 538.1,136.5 542.4,136.6 546.7,137.6 551.0,139.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="349.0" y="163" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s2</text>
-<rect x="375.0" y="152" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="379.0,159.3 383.3,157.8 387.6,157.0 391.9,157.3 396.2,158.3 400.5,159.4 404.8,160.2 409.1,160.4 413.4,159.9 417.7,159.0 422.0,158.3 426.3,157.9 430.6,158.0 434.9,158.6 439.2,159.4 443.5,160.0 447.8,160.2 452.1,159.8 456.4,158.9 460.7,158.0 465.0,157.4 469.3,157.6 473.6,158.6 477.9,159.9 482.2,161.0 486.5,161.2 490.8,160.3 495.1,158.5 499.4,156.8 503.7,155.9 508.0,156.6 512.3,158.6 516.6,161.0 520.9,162.7 525.2,162.7 529.5,160.7 533.8,157.8 538.1,155.2 542.4,154.3 546.7,155.8 551.0,158.9" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="349.0" y="183" font-size="11" text-anchor="start" font-weight="normal" fill="#333">…</text>
-<text x="349.0" y="203" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s29</text>
-<rect x="375.0" y="192" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="379.0,198.2 383.3,197.9 387.6,198.4 391.9,199.3 396.2,200.0 400.5,200.1 404.8,199.5 409.1,198.4 413.4,197.6 417.7,197.7 422.0,198.7 426.3,200.2 430.6,201.0 434.9,200.5 439.2,198.9 443.5,197.0 447.8,196.3 452.1,197.4 456.4,199.8 460.7,202.0 465.0,202.2 469.3,200.3 473.6,197.2 477.9,195.0 482.2,195.5 486.5,198.4 490.8,202.0 495.1,203.7 499.4,202.3 503.7,198.6 508.0,194.9 512.3,193.9 516.6,196.3 520.9,200.6 525.2,204.0 529.5,204.0 533.8,200.7 538.1,196.3 542.4,193.6 546.7,194.6 551.0,198.5" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<rect x="605.0" y="78" width="230" height="140" rx="8" fill="#e8f1fb" stroke="#5b8bc9" stroke-width="1.2"/>
-<text x="720" y="98" font-size="14" text-anchor="middle" font-weight="bold" fill="#2c5a96">anten 2</text>
-<text x="619.0" y="123" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s0</text>
-<rect x="645.0" y="112" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="649.0,124.0 653.3,122.5 657.6,120.3 661.9,117.9 666.2,115.7 670.5,114.3 674.8,113.8 679.1,114.4 683.4,115.9 687.7,117.9 692.0,120.0 696.3,121.8 700.6,122.9 704.9,123.2 709.2,122.6 713.5,121.4 717.8,119.8 722.1,118.2 726.4,117.0 730.7,116.3 735.0,116.2 739.3,116.7 743.6,117.5 747.9,118.5 752.2,119.5 756.5,120.2 760.8,120.6 765.1,120.6 769.4,120.4 773.7,119.9 778.0,119.3 782.3,118.7 786.6,118.3 790.9,118.0 795.2,117.9 799.5,118.0 803.8,118.3 808.1,118.8 812.4,119.3 816.7,119.8 821.0,120.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="619.0" y="143" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s1</text>
-<rect x="645.0" y="132" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="649.0,139.6 653.3,137.2 657.6,135.5 661.9,135.0 666.2,135.9 670.5,137.7 674.8,139.7 679.1,141.2 683.4,141.9 687.7,141.6 692.0,140.5 696.3,139.1 700.6,137.9 704.9,137.2 709.2,137.1 713.5,137.7 717.8,138.5 722.1,139.4 726.4,140.1 730.7,140.3 735.0,140.1 739.3,139.6 743.6,138.9 747.9,138.3 752.2,138.0 756.5,137.9 760.8,138.2 765.1,138.8 769.4,139.5 773.7,140.1 778.0,140.4 782.3,140.3 786.6,139.7 790.9,138.7 795.2,137.7 799.5,136.9 803.8,136.8 808.1,137.5 812.4,138.8 816.7,140.3 821.0,141.7" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="619.0" y="163" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s2</text>
-<rect x="645.0" y="152" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="649.0,157.2 653.3,156.8 657.6,157.4 661.9,158.7 666.2,159.9 670.5,160.5 674.8,160.4 679.1,159.6 683.4,158.7 687.7,158.0 692.0,157.8 696.3,158.2 700.6,158.9 704.9,159.7 709.2,160.1 713.5,160.0 717.8,159.4 722.1,158.6 726.4,157.8 730.7,157.6 735.0,158.1 739.3,159.1 743.6,160.3 747.9,161.0 752.2,160.7 756.5,159.6 760.8,157.9 765.1,156.5 769.4,156.3 773.7,157.4 778.0,159.5 782.3,161.7 786.6,162.7 790.9,161.9 795.2,159.5 799.5,156.7 803.8,154.8 808.1,154.8 812.4,157.0 816.7,160.3 821.0,163.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="619.0" y="183" font-size="11" text-anchor="start" font-weight="normal" fill="#333">…</text>
-<text x="619.0" y="203" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s29</text>
-<rect x="645.0" y="192" width="182" height="15" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
-<polyline points="649.0,197.9 653.3,198.5 657.6,199.4 661.9,200.1 666.2,200.0 670.5,199.3 674.8,198.3 679.1,197.7 683.4,197.9 687.7,199.0 692.0,200.3 696.3,200.8 700.6,200.2 704.9,198.5 709.2,197.0 713.5,196.6 717.8,197.9 722.1,200.2 726.4,202.0 730.7,201.8 735.0,199.7 739.3,196.8 743.6,195.1 747.9,196.0 752.2,199.1 756.5,202.4 760.8,203.5 765.1,201.7 769.4,197.8 773.7,194.6 778.0,194.2 782.3,197.1 786.6,201.4 790.9,204.2 795.2,203.6 799.5,199.9 803.8,195.5 808.1,193.5 812.4,195.1 816.7,199.3 821.0,203.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
-<text x="450.0" y="238" font-size="13" text-anchor="middle" font-weight="normal" fill="#333">Mỗi kênh (rx, anten, sub) = một đoạn W = 32 mẫu của khoảnh khắc k  →  90 đoạn</text>
-<line x1="180" y1="244" x2="180" y2="270" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<line x1="450" y1="244" x2="450" y2="270" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<line x1="720" y1="244" x2="720" y2="270" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="60" y="272" width="780" height="118" rx="8" fill="#e9f6ea" stroke="#4f9a57" stroke-width="1.2"/>
-<text x="80" y="296" font-size="15" text-anchor="start" font-weight="bold" fill="#2e6b34">Khối 1 — Conv1d trên từng đoạn (dùng chung trọng số cho mọi kênh)</text>
-<text x="80" y="322" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">Conv1d(1→32, k8, s2) + BN + GELU  →  Conv1d(32→64, k4, s2) + BN + GELU  →  Conv1d(64→64, k3) + BN + GELU</text>
-<text x="80" y="346" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">AvgPool → 4 bước  →  flatten (4·64 = 256)  →  Linear(256 → 64)  →  Linear(64 → 64)</text>
-<text x="80" y="372" font-size="12.5" text-anchor="start" font-weight="normal" fill="#2e6b34" font-style="italic">Học dạng dao động của từng kênh trong khoảnh khắc. Kết quả: 90 token, mỗi token D = 64.</text>
-<line x1="180" y1="390" x2="180" y2="414" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<line x1="450" y1="390" x2="450" y2="414" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<line x1="720" y1="390" x2="720" y2="414" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="114.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="124.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s0</text>
-<rect x="142.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="152.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s1</text>
-<rect x="170.0" y="420" width="20" height="20" rx="3" fill="#f5a742" stroke="#555" stroke-width="0.8"/>
-<text x="180.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s</text>
-<text x="208.0" y="435" font-size="14" text-anchor="middle" font-weight="normal" fill="#222">…</text>
-<rect x="226.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="236.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s29</text>
-<text x="106.0" y="435" font-size="11.5" text-anchor="end" font-weight="normal" fill="#2e6b34">t(a0, ·)</text>
-<rect x="384.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="394.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s0</text>
-<rect x="412.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="422.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s1</text>
-<rect x="440.0" y="420" width="20" height="20" rx="3" fill="#f5a742" stroke="#555" stroke-width="0.8"/>
-<text x="450.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s</text>
-<text x="478.0" y="435" font-size="14" text-anchor="middle" font-weight="normal" fill="#222">…</text>
-<rect x="496.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="506.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s29</text>
-<text x="376.0" y="435" font-size="11.5" text-anchor="end" font-weight="normal" fill="#2e6b34">t(a1, ·)</text>
-<rect x="654.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="664.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s0</text>
-<rect x="682.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="692.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s1</text>
-<rect x="710.0" y="420" width="20" height="20" rx="3" fill="#f5a742" stroke="#555" stroke-width="0.8"/>
-<text x="720.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s</text>
-<text x="748.0" y="435" font-size="14" text-anchor="middle" font-weight="normal" fill="#222">…</text>
-<rect x="766.0" y="420" width="20" height="20" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
-<text x="776.0" y="454" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s29</text>
-<text x="646.0" y="435" font-size="11.5" text-anchor="end" font-weight="normal" fill="#2e6b34">t(a2, ·)</text>
-<path d="M180.0,458 C180.0,480 360.0,468 360.0,492" fill="none" stroke="#d9822b" stroke-width="1.6" marker-end="url(#ah)"/>
-<path d="M450.0,458 C450.0,480 450.0,468 450.0,492" fill="none" stroke="#d9822b" stroke-width="1.6" marker-end="url(#ah)"/>
-<path d="M720.0,458 C720.0,480 540.0,468 540.0,492" fill="none" stroke="#d9822b" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="255" y="494" width="390" height="92" rx="8" fill="#fdf0e0" stroke="#d9822b" stroke-width="1.2"/>
-<text x="450.0" y="516" font-size="14" text-anchor="middle" font-weight="bold" fill="#a75c10">Gộp anten của cùng (RX, subcarrier s)</text>
-<text x="450.0" y="540" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">[ t(a0, s) ‖ t(a1, s) ‖ t(a2, s) ]   (3·64 = 192)</text>
-<text x="450.0" y="562" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">→ Linear(192 → 64) → token (rx, s)</text>
-<text x="450.0" y="580" font-size="11" text-anchor="middle" font-weight="normal" fill="#777">làm cho mọi s = 0 … 29</text>
-<text x="664" y="524" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">Anten cách nhau vài cm</text>
-<text x="664" y="540" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">→ cùng một góc nhìn.</text>
-<text x="664" y="560" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">ESP: 1 anten / RX</text>
-<text x="664" y="576" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">→ bước này là đồng nhất.</text>
-<line x1="450.0" y1="586" x2="450.0" y2="614" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="279.0" y="618" width="34" height="24" rx="4" fill="#7b5cc4" stroke="#555" stroke-width="0.8"/>
-<text x="296.0" y="634" font-size="11" text-anchor="middle" font-weight="bold" fill="#fff">CLS</text>
-<rect x="323.0" y="618" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
-<text x="340.0" y="634" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s0</text>
-<rect x="367.0" y="618" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
-<text x="384.0" y="634" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s1</text>
-<rect x="411.0" y="618" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
-<text x="428.0" y="634" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s2</text>
-<rect x="455.0" y="618" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
-<text x="472.0" y="634" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s3</text>
-<text x="516.0" y="636" font-size="15" text-anchor="middle" font-weight="normal" fill="#222">…</text>
-<rect x="543.0" y="618" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
-<text x="560.0" y="634" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s28</text>
-<rect x="587.0" y="618" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
-<text x="604.0" y="634" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s29</text>
-<text x="635.0" y="634" font-size="12" text-anchor="start" font-weight="normal" fill="#5b3fa6">30 token (rx, sub) + CLS</text>
-<line x1="450.0" y1="644" x2="450.0" y2="666" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="60" y="668" width="780" height="254" rx="8" fill="#f1ebfa" stroke="#7b5cc4" stroke-width="1.2"/>
-<text x="80" y="692" font-size="15" text-anchor="start" font-weight="bold" fill="#5b3fa6">Khối 2 — attention trên các token (rx, sub): 2 lớp Transformer, 4 head, FFN 256</text>
-<text x="80" y="722" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Bias cộng vào điểm attention, dùng chung cho mọi lớp:</text>
-<text x="80" y="746" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">•  cùng RX : b_sub[h, |sᵢ − sⱼ|]  — subcarrier gần nhau thì liên quan</text>
-<text x="80" y="770" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">•  khác RX : c_cross[h]  — một hằng số / head (chỉ khi R &gt; 1)</text>
-<text x="80" y="794" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">•  CLS : 3 giá trị / head (CLS→token, token→CLS, CLS→CLS)</text>
-<text x="80" y="818" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">Không có vị trí tuyệt đối → hoán vị các RX không đổi kết quả.</text>
-<text x="80" y="842" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">CLS gom có chọn lọc theo nội dung: kênh nhạy nhận trọng số cao.</text>
-<rect x="640" y="720" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="720" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="720" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="720" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="720" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="720" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="720" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="720" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="720" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="735" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="735" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="735" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="735" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="735" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="735" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="735" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="735" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="735" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="750" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="750" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="750" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="750" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="750" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="750" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="750" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="750" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="750" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="765" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="765" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="765" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="765" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="765" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="765" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="765" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="765" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="765" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="780" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="780" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="780" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="780" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="780" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="780" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="780" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="780" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="780" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="795" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="795" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="795" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="795" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="795" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="795" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="795" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="795" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="795" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="810" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="810" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="810" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="810" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="810" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="810" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="810" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="810" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="810" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="825" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="825" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="825" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="825" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="825" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="825" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="825" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="825" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="825" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="840" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="655" y="840" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="670" y="840" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="685" y="840" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="700" y="840" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="715" y="840" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
-<rect x="730" y="840" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
-<rect x="745" y="840" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
-<rect x="760" y="840" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
-<rect x="640" y="720" width="45" height="45" fill="none" stroke="#5b3fa6" stroke-width="1.4"/>
-<rect x="685" y="765" width="45" height="45" fill="none" stroke="#5b3fa6" stroke-width="1.4"/>
-<rect x="730" y="810" width="45" height="45" fill="none" stroke="#5b3fa6" stroke-width="1.4"/>
-<text x="707.5" y="712" font-size="11" text-anchor="middle" font-weight="normal" fill="#5b3fa6">Bảng bias (minh hoạ 3 RX × 3 sub)</text>
-<rect x="640" y="865" width="12" height="12" fill="#8c74d0"/>
-<text x="658" y="875" font-size="11" text-anchor="start" font-weight="normal" fill="#222">cùng RX: b_sub theo |Δs|</text>
-<rect x="640" y="883" width="12" height="12" fill="#e2e2e2" stroke="#bbb" stroke-width="0.6"/>
-<text x="658" y="893" font-size="11" text-anchor="start" font-weight="normal" fill="#222">khác RX: c_cross</text>
-<text x="640" y="913" font-size="11" text-anchor="start" font-weight="normal" fill="#777">UT-HAR (1 RX): chỉ có một khối chéo</text>
-<line x1="450.0" y1="922" x2="450.0" y2="950" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<rect x="340.0" y="952" width="220" height="40" rx="20" fill="#e3f5f4" stroke="#2b8c85" stroke-width="1.2"/>
-<text x="450.0" y="977" font-size="13.5" text-anchor="middle" font-weight="bold" fill="#1f6b65">h_k = CLS đầu ra  (D = 64)</text>
-<line x1="560.0" y1="972" x2="610.0" y2="972" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
-<text x="616.0" y="968" font-size="12" text-anchor="start" font-weight="normal" fill="#333">gộp với nhánh tốc độ a_k</text>
-<text x="616.0" y="984" font-size="12" text-anchor="start" font-weight="normal" fill="#333">→ Khối 3 (k = 1 … K)</text>
-<text x="324.0" y="968" font-size="12" text-anchor="end" font-weight="normal" fill="#333">lặp cho mọi khoảnh khắc</text>
-<text x="324.0" y="984" font-size="12" text-anchor="end" font-weight="normal" fill="#333">k = 1 … K</text>
-<rect x="60" y="1022" width="780" height="190" rx="8" fill="#fafafa" stroke="#999" stroke-width="1"/>
-<text x="80" y="1044" font-size="13" text-anchor="start" font-weight="bold" fill="#222"></text>
-<text x="430" y="1044" font-size="13" text-anchor="start" font-weight="bold" fill="#222">UT-HAR</text>
-<text x="650" y="1044" font-size="13" text-anchor="start" font-weight="bold" fill="#222">SSHAR-ESP</text>
-<line x1="70" y1="1053" x2="830" y2="1053" stroke="#ddd" stroke-width="1"/>
-<text x="80" y="1070" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Bố cục R × A × S</text>
-<text x="430" y="1070" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">1 × 3 × 30</text>
-<text x="650" y="1070" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">3 × 1 × 56</text>
-<line x1="70" y1="1079" x2="830" y2="1079" stroke="#ddd" stroke-width="1"/>
-<text x="80" y="1096" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">W / stride / K</text>
-<text x="430" y="1096" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">32 / 16 / 14</text>
-<text x="650" y="1096" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">64 / 32 / 30</text>
-<line x1="70" y1="1105" x2="830" y2="1105" stroke="#ddd" stroke-width="1"/>
-<text x="80" y="1122" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Đoạn vào Khối 1 mỗi khoảnh khắc</text>
-<text x="430" y="1122" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">90</text>
-<text x="650" y="1122" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">168</text>
-<line x1="70" y1="1131" x2="830" y2="1131" stroke="#ddd" stroke-width="1"/>
-<text x="80" y="1148" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Gộp anten</text>
-<text x="430" y="1148" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">Linear(192 → 64)</text>
-<text x="650" y="1148" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">đồng nhất</text>
-<line x1="70" y1="1157" x2="830" y2="1157" stroke="#ddd" stroke-width="1"/>
-<text x="80" y="1174" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Token Khối 2</text>
-<text x="430" y="1174" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">30 + CLS</text>
-<text x="650" y="1174" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">168 + CLS</text>
-<line x1="70" y1="1183" x2="830" y2="1183" stroke="#ddd" stroke-width="1"/>
-<text x="80" y="1200" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Bias khác RX (c_cross)</text>
-<text x="430" y="1200" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">không có</text>
-<text x="650" y="1200" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">có</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1228" viewBox="0 0 900 1228" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#444"/></marker><filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.16"/></filter></defs>
+<rect width="900" height="1228" fill="#ffffff"/>
+<text x="450.0" y="36" font-size="21" text-anchor="middle" font-weight="bold" fill="#222">WiFormer v6 — nhánh hình dạng (một khoảnh khắc k)</text>
+<text x="450.0" y="60" font-size="13" text-anchor="middle" fill="#555">Kích thước theo UT-HAR: 1 RX × 3 anten × 30 subcarrier, W = 32 mẫu.  SSHAR-ESP: xem bảng cuối hình.</text>
+<rect x="65.0" y="78.0" width="230.0" height="140.0" rx="10" fill="#e8f1fb" stroke="#5b8bc9" stroke-width="1.4" filter="url(#sh)"/>
+<text x="180.0" y="99.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#2c5a96">anten 0</text>
+<text x="79.0" y="123.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s0</text>
+<rect x="105.0" y="112.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="109.0,119.5 113.3,115.6 117.7,114.1 122.0,114.7 126.4,115.5 130.8,115.6 135.1,116.0 139.4,118.4 143.8,122.1 148.2,124.7 152.5,124.5 156.8,122.6 161.2,121.3 165.6,121.2 169.9,120.8 174.2,118.9 178.6,116.3 182.9,115.4 187.3,116.9 191.6,119.0 196.0,119.7 200.4,119.0 204.7,118.8 209.1,120.3 213.4,122.0 217.8,122.0 222.1,120.2 226.4,118.6 230.8,118.7 235.1,119.9 239.5,119.9 243.8,118.3 248.2,116.9 252.5,117.4 256.9,119.5 261.2,121.0 265.6,120.7 270.0,120.0 274.3,120.6 278.6,122.3 283.0,123.0" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="79.0" y="143.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s1</text>
+<rect x="105.0" y="132.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="109.0,137.2 113.3,138.0 117.7,140.7 122.0,141.2 126.4,139.9 130.8,140.5 135.1,142.2 139.4,140.8 143.8,137.4 148.2,136.5 152.5,137.7 156.8,137.6 161.2,136.8 165.6,139.1 169.9,143.2 174.2,144.4 178.6,142.6 182.9,141.7 187.3,141.3 191.6,138.2 196.0,133.9 200.4,133.2 204.7,136.1 209.1,138.4 213.4,139.6 217.8,142.7 222.1,146.3 226.4,145.8 230.8,141.7 235.1,138.7 239.5,137.7 243.8,135.5 248.2,133.2 252.5,134.7 256.9,139.2 261.2,141.9 265.6,142.0 270.0,142.8 274.3,144.2 278.6,142.4 283.0,138.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="79.0" y="163.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s2</text>
+<rect x="105.0" y="152.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="109.0,162.3 113.3,165.8 117.7,164.1 122.0,158.8 126.4,157.3 130.8,156.3 135.1,154.3 139.4,157.3 143.8,161.9 148.2,161.9 152.5,161.8 156.8,162.9 161.2,159.8 165.6,156.5 169.9,157.9 174.2,158.5 178.6,157.5 182.9,160.2 187.3,162.3 191.6,160.0 196.0,159.6 200.4,160.8 204.7,158.4 209.1,157.1 213.4,159.7 217.8,159.7 222.1,158.6 226.4,161.2 230.8,161.9 235.1,159.0 239.5,159.0 243.8,159.5 248.2,156.8 252.5,156.9 256.9,160.5 261.2,161.0 265.6,160.9 270.0,163.3 274.3,161.7 278.6,157.1 283.0,156.4" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="79.0" y="183.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">…</text>
+<text x="79.0" y="203.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s29</text>
+<rect x="105.0" y="192.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="109.0,199.8 113.3,199.7 117.7,196.0 122.0,198.1 126.4,200.0 130.8,200.1 135.1,203.8 139.4,201.6 143.8,197.9 148.2,197.7 152.5,194.7 156.8,197.1 161.2,202.5 165.6,202.8 169.9,204.2 174.2,201.7 178.6,195.1 182.9,195.0 187.3,195.4 191.6,198.1 196.0,205.0 200.4,204.7 204.7,202.3 209.1,199.8 213.4,193.5 217.8,194.2 222.1,198.3 226.4,200.2 230.8,205.2 235.1,204.4 239.5,199.2 243.8,198.1 248.2,194.9 252.5,195.5 256.9,201.0 261.2,201.3 265.6,202.6 270.0,202.6 274.3,197.5 278.6,197.7 283.0,197.9" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<rect x="335.0" y="78.0" width="230.0" height="140.0" rx="10" fill="#e8f1fb" stroke="#5b8bc9" stroke-width="1.4" filter="url(#sh)"/>
+<text x="450.0" y="99.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#2c5a96">anten 1</text>
+<text x="349.0" y="123.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s0</text>
+<rect x="375.0" y="112.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="379.0,116.1 383.4,115.2 387.7,116.7 392.1,119.0 396.4,119.9 400.8,119.3 405.1,119.0 409.4,120.3 413.8,122.0 418.1,122.1 422.5,120.3 426.9,118.5 431.2,118.5 435.6,119.7 439.9,119.9 444.2,118.5 448.6,117.0 452.9,117.5 457.3,119.6 461.6,121.1 466.0,120.9 470.4,120.1 474.7,120.4 479.1,122.0 483.4,122.7 487.8,121.1 492.1,118.2 496.4,116.3 500.8,116.3 505.1,117.0 509.5,116.6 513.9,115.9 518.2,116.7 522.5,119.8 526.9,123.5 531.2,125.1 535.6,124.5 540.0,123.2 544.3,122.7 548.6,122.2 553.0,120.0" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="349.0" y="143.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s1</text>
+<rect x="375.0" y="132.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="379.0,137.4 383.4,141.3 387.7,145.0 392.1,144.6 396.4,142.3 400.8,141.4 405.1,139.9 409.4,135.7 413.8,132.5 418.1,134.0 422.5,137.6 426.9,139.4 431.2,141.0 435.6,144.4 439.9,146.5 444.2,143.9 448.6,139.6 452.9,137.8 457.3,137.0 461.6,134.9 466.0,133.9 470.4,137.0 474.7,141.1 479.1,142.1 483.4,141.6 487.8,142.6 492.1,143.2 496.4,140.3 500.8,137.1 505.1,137.1 509.5,138.6 513.9,138.1 518.2,137.3 522.5,139.4 526.9,141.9 531.2,141.2 535.6,139.3 540.0,139.9 544.3,141.0 548.6,139.3 553.0,137.1" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="349.0" y="163.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s2</text>
+<rect x="375.0" y="152.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="379.0,160.6 383.4,161.9 387.7,159.2 392.1,157.0 396.4,159.1 400.8,159.2 405.1,157.9 409.4,160.4 413.8,161.8 418.1,159.4 422.5,159.6 426.9,160.6 431.2,157.9 435.6,157.0 439.9,159.7 444.2,159.6 448.6,159.2 452.9,162.3 457.3,162.5 461.6,159.0 466.0,158.5 470.4,158.2 474.7,155.4 479.1,156.6 483.4,161.1 487.8,162.1 492.1,162.5 496.4,164.3 500.8,161.2 505.1,155.9 509.5,155.2 513.9,155.6 518.2,155.4 522.5,160.1 526.9,165.2 531.2,164.5 535.6,162.9 540.0,161.7 544.3,156.5 548.6,152.7 553.0,155.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="349.0" y="183.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">…</text>
+<text x="349.0" y="203.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s29</text>
+<rect x="375.0" y="192.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="379.0,196.5 383.4,194.8 387.7,194.3 392.1,201.1 396.4,204.1 400.8,204.0 405.1,203.8 409.4,197.0 413.8,193.8 418.1,195.7 422.5,196.6 426.9,202.5 431.2,205.6 435.6,202.2 439.9,200.9 444.2,196.5 448.6,193.7 452.9,198.1 457.3,199.5 461.6,201.9 466.0,204.4 470.4,200.0 474.7,198.4 479.1,198.0 483.4,195.8 487.8,199.6 492.1,201.1 496.4,200.0 500.8,202.1 505.1,199.4 509.5,197.5 513.9,199.6 518.2,197.8 522.5,199.4 526.9,201.7 531.2,199.3 535.6,200.5 540.0,199.8 544.3,196.8 548.6,199.3 553.0,199.2" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<rect x="605.0" y="78.0" width="230.0" height="140.0" rx="10" fill="#e8f1fb" stroke="#5b8bc9" stroke-width="1.4" filter="url(#sh)"/>
+<text x="720.0" y="99.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#2c5a96">anten 2</text>
+<text x="619.0" y="123.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s0</text>
+<rect x="645.0" y="112.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="649.0,117.2 653.4,117.5 657.7,119.6 662.0,121.3 666.4,121.1 670.8,120.1 675.1,120.3 679.5,121.7 683.8,122.5 688.1,121.0 692.5,118.1 696.9,116.1 701.2,116.2 705.5,117.0 709.9,117.0 714.2,116.3 718.6,117.1 723.0,120.1 727.3,123.7 731.6,125.3 736.0,124.5 740.4,122.9 744.7,122.2 749.0,121.6 753.4,119.6 757.8,115.9 762.1,112.9 766.5,112.8 770.8,115.0 775.1,117.5 779.5,118.7 783.9,119.6 788.2,121.7 792.5,124.6 796.9,125.9 801.2,124.4 805.6,121.3 810.0,119.0 814.3,118.6 818.6,118.4 823.0,117.1" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="619.0" y="143.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s1</text>
+<rect x="645.0" y="132.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="649.0,142.3 653.4,145.4 657.7,145.5 662.0,141.5 666.4,138.0 670.8,137.4 675.1,136.8 679.5,134.9 683.8,135.4 688.1,139.3 692.5,142.1 696.9,141.5 701.2,141.0 705.5,142.3 709.9,141.9 714.2,138.7 718.6,136.9 723.0,138.3 727.3,139.3 731.6,138.1 736.0,138.0 740.4,140.5 744.7,141.9 749.0,140.2 753.4,139.1 757.8,140.3 762.1,140.6 766.5,138.1 770.8,136.8 775.1,138.5 779.5,140.0 783.9,139.1 788.2,139.2 792.5,141.9 796.9,143.3 801.2,141.1 805.6,138.8 810.0,138.8 814.3,138.2 818.6,135.5 823.0,134.6" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="619.0" y="163.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s2</text>
+<rect x="645.0" y="152.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="649.0,159.8 653.4,160.1 657.7,156.7 662.0,156.3 666.4,159.4 670.8,159.8 675.1,160.5 679.5,163.8 683.8,163.0 688.1,158.8 692.5,157.6 696.9,156.6 701.2,154.1 705.5,156.8 709.9,162.1 714.2,163.2 718.6,163.7 723.0,164.6 727.3,160.2 731.6,154.7 736.0,154.6 740.4,155.4 744.7,156.1 749.0,161.4 753.4,165.8 757.8,164.1 762.1,162.2 766.5,160.7 770.8,155.8 775.1,153.2 779.5,156.6 783.9,158.9 788.2,160.0 792.5,163.7 796.9,164.4 801.2,160.3 805.6,158.7 810.0,158.6 814.3,156.0 818.6,156.5 823.0,160.4" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="619.0" y="183.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">…</text>
+<text x="619.0" y="203.0" font-size="11" text-anchor="start" font-weight="normal" fill="#333">s29</text>
+<rect x="645.0" y="192.0" width="182.0" height="15.0" rx="2" fill="#fff" stroke="#b7cbe6" stroke-width="0.8"/>
+<polyline points="649.0,196.0 653.4,197.1 657.7,199.4 662.0,204.4 666.4,202.2 670.8,200.2 675.1,199.4 679.5,195.4 683.8,197.5 688.1,200.1 692.5,199.5 696.9,202.4 701.2,201.1 705.5,198.1 709.9,199.6 714.2,197.7 718.6,198.1 723.0,201.3 727.3,199.5 731.6,200.5 736.0,201.0 740.4,197.5 744.7,198.9 749.0,198.9 753.4,198.0 757.8,201.8 762.1,201.1 766.5,199.8 770.8,200.7 775.1,196.7 779.5,196.6 783.9,199.4 788.2,199.1 792.5,203.0 796.9,203.5 801.2,199.2 805.6,198.4 810.0,195.3 814.3,194.7 818.6,200.5 823.0,202.3" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="450.0" y="240.0" font-size="13" text-anchor="middle" font-weight="normal" fill="#333">Mỗi kênh (rx, anten, sub) = một đoạn W = 32 mẫu của khoảnh khắc k  →  90 đoạn</text>
+<line x1="180.0" y1="246.0" x2="180.0" y2="272.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="450.0" y1="246.0" x2="450.0" y2="272.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="720.0" y1="246.0" x2="720.0" y2="272.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="60.0" y="274.0" width="780.0" height="118.0" rx="10" fill="#e9f6ea" stroke="#4f9a57" stroke-width="1.4" filter="url(#sh)"/>
+<text x="78.0" y="299.0" font-size="15" text-anchor="start" font-weight="bold" fill="#2e6b34">Khối 1 — Conv1d trên từng đoạn (dùng chung trọng số cho mọi kênh)</text>
+<text x="78.0" y="324.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">Conv1d(1→32, k8, s2) + BN + GELU  →  Conv1d(32→64, k4, s2) + BN + GELU  →  Conv1d(64→64, k3) + BN + GELU</text>
+<text x="78.0" y="348.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">AvgPool → 4 bước  →  flatten (4·64 = 256)  →  Linear(256 → 64)  →  Linear(64 → 64)</text>
+<text x="78.0" y="374.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#2e6b34" font-style="italic">Học dạng dao động của từng kênh trong khoảnh khắc. Kết quả: 90 token, mỗi token D = 64.</text>
+<line x1="180.0" y1="392.0" x2="180.0" y2="416.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="450.0" y1="392.0" x2="450.0" y2="416.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="720.0" y1="392.0" x2="720.0" y2="416.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="114.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="124.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s0</text>
+<rect x="142.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="152.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s1</text>
+<rect x="170.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#f5a742" stroke="#555" stroke-width="0.8"/>
+<text x="180.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s</text>
+<text x="208.0" y="437.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#222">…</text>
+<rect x="226.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="236.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s29</text>
+<text x="106.0" y="437.0" font-size="11.5" text-anchor="end" font-weight="normal" fill="#2e6b34">t(a0, ·)</text>
+<rect x="384.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="394.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s0</text>
+<rect x="412.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="422.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s1</text>
+<rect x="440.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#f5a742" stroke="#555" stroke-width="0.8"/>
+<text x="450.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s</text>
+<text x="478.0" y="437.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#222">…</text>
+<rect x="496.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="506.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s29</text>
+<text x="376.0" y="437.0" font-size="11.5" text-anchor="end" font-weight="normal" fill="#2e6b34">t(a1, ·)</text>
+<rect x="654.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="664.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s0</text>
+<rect x="682.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="692.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s1</text>
+<rect x="710.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#f5a742" stroke="#555" stroke-width="0.8"/>
+<text x="720.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s</text>
+<text x="748.0" y="437.0" font-size="14" text-anchor="middle" font-weight="normal" fill="#222">…</text>
+<rect x="766.0" y="422.0" width="20.0" height="20.0" rx="3" fill="#9fd3a5" stroke="#555" stroke-width="0.8"/>
+<text x="776.0" y="456.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#333">s29</text>
+<text x="646.0" y="437.0" font-size="11.5" text-anchor="end" font-weight="normal" fill="#2e6b34">t(a2, ·)</text>
+<path d="M180.0,460.0 C180.0,477.0 360.0,477.0 360.0,494.0" fill="none" stroke="#d9822b" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M450.0,460.0 C450.0,477.0 450.0,477.0 450.0,494.0" fill="none" stroke="#d9822b" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M720.0,460.0 C720.0,477.0 540.0,477.0 540.0,494.0" fill="none" stroke="#d9822b" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="255.0" y="496.0" width="390.0" height="92.0" rx="10" fill="#fdf0e0" stroke="#d9822b" stroke-width="1.4" filter="url(#sh)"/>
+<text x="450.0" y="518.0" font-size="14" text-anchor="middle" font-weight="bold" fill="#a75c10">Gộp anten của cùng (RX, subcarrier s)</text>
+<text x="450.0" y="542.0" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">[ t(a0, s) ‖ t(a1, s) ‖ t(a2, s) ]   (3·64 = 192)</text>
+<text x="450.0" y="564.0" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">→ Linear(192 → 64) → token (rx, s)</text>
+<text x="450.0" y="582.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#777">làm cho mọi s = 0 … 29</text>
+<text x="664.0" y="522.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">Anten cách nhau vài cm</text>
+<text x="664.0" y="537.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">→ cùng một góc nhìn.</text>
+<text x="664.0" y="552.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10"></text>
+<text x="664.0" y="567.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">ESP: 1 anten / RX</text>
+<text x="664.0" y="582.0" font-size="11.5" text-anchor="start" font-weight="normal" fill="#a75c10">→ bước này là đồng nhất.</text>
+<line x1="450.0" y1="588.0" x2="450.0" y2="616.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="279.0" y="620.0" width="34" height="24" rx="4" fill="#7b5cc4" stroke="#555" stroke-width="0.8"/>
+<text x="296.0" y="636.0" font-size="11" text-anchor="middle" font-weight="bold" fill="#fff">CLS</text>
+<rect x="323.0" y="620.0" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
+<text x="340.0" y="636.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s0</text>
+<rect x="367.0" y="620.0" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
+<text x="384.0" y="636.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s1</text>
+<rect x="411.0" y="620.0" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
+<text x="428.0" y="636.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s2</text>
+<rect x="455.0" y="620.0" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
+<text x="472.0" y="636.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s3</text>
+<text x="516.0" y="637.0" font-size="15" text-anchor="middle" font-weight="normal" fill="#222">…</text>
+<rect x="543.0" y="620.0" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
+<text x="560.0" y="636.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s28</text>
+<rect x="587.0" y="620.0" width="34" height="24" rx="4" fill="#c9b8ee" stroke="#555" stroke-width="0.8"/>
+<text x="604.0" y="636.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#222">s29</text>
+<text x="630.0" y="636.0" font-size="12" text-anchor="start" font-weight="normal" fill="#5b3fa6">30 token (rx, sub) + CLS</text>
+<line x1="450.0" y1="646.0" x2="450.0" y2="668.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="60.0" y="670.0" width="780.0" height="254.0" rx="10" fill="#f1ebfa" stroke="#7b5cc4" stroke-width="1.4" filter="url(#sh)"/>
+<text x="78.0" y="695.0" font-size="15" text-anchor="start" font-weight="bold" fill="#5b3fa6">Khối 2 — attention trên các token (rx, sub): 2 lớp Transformer, 4 head, FFN 256</text>
+<text x="78.0" y="726.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Bias cộng vào điểm attention, dùng chung cho mọi lớp:</text>
+<text x="78.0" y="750.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">•  cùng RX : b_sub[h, |sᵢ − sⱼ|]  — subcarrier gần nhau thì liên quan</text>
+<text x="78.0" y="774.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">•  khác RX : c_cross[h]  — một hằng số / head (chỉ khi R &gt; 1)</text>
+<text x="78.0" y="798.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">•  CLS : 3 giá trị / head (CLS→token, token→CLS, CLS→CLS)</text>
+<text x="78.0" y="822.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">Không có vị trí tuyệt đối → hoán vị các RX không đổi kết quả.</text>
+<text x="78.0" y="846.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">CLS gom có chọn lọc theo nội dung: kênh nhạy nhận trọng số cao.</text>
+<rect x="640" y="724" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="724" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="724" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="724" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="724" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="724" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="724" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="724" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="724" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="739" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="739" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="739" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="739" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="739" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="739" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="739" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="739" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="739" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="754" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="754" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="754" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="754" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="754" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="754" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="754" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="754" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="754" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="769" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="769" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="769" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="769" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="769" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="769" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="769" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="769" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="769" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="784" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="784" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="784" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="784" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="784" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="784" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="784" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="784" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="784" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="799" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="799" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="799" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="799" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="799" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="799" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="799" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="799" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="799" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="814" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="814" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="814" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="814" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="814" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="814" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="814" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="814" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="814" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="829" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="829" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="829" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="829" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="829" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="829" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="829" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="829" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="829" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="640" y="844" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="655" y="844" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="670" y="844" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="685" y="844" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="700" y="844" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="715" y="844" width="15" height="15" fill="#e2e2e2" stroke="#fff" stroke-width="1"/>
+<rect x="730" y="844" width="15" height="15" fill="#cfc3ef" stroke="#fff" stroke-width="1"/>
+<rect x="745" y="844" width="15" height="15" fill="#8c74d0" stroke="#fff" stroke-width="1"/>
+<rect x="760" y="844" width="15" height="15" fill="#4b2f96" stroke="#fff" stroke-width="1"/>
+<rect x="640.0" y="724.0" width="45.0" height="45.0" rx="0" fill="none" stroke="#5b3fa6" stroke-width="1.4"/>
+<rect x="685.0" y="769.0" width="45.0" height="45.0" rx="0" fill="none" stroke="#5b3fa6" stroke-width="1.4"/>
+<rect x="730.0" y="814.0" width="45.0" height="45.0" rx="0" fill="none" stroke="#5b3fa6" stroke-width="1.4"/>
+<text x="707.5" y="716.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#5b3fa6">Bảng bias (minh hoạ 3 RX × 3 sub)</text>
+<rect x="640.0" y="869.0" width="12.0" height="12.0" rx="0" fill="#8c74d0" stroke="none" stroke-width="0"/>
+<text x="658.0" y="879.0" font-size="11" text-anchor="start" font-weight="normal" fill="#222">cùng RX: b_sub theo |Δs|</text>
+<rect x="640.0" y="887.0" width="12.0" height="12.0" rx="0" fill="#e2e2e2" stroke="#bbb" stroke-width="0.6"/>
+<text x="658.0" y="897.0" font-size="11" text-anchor="start" font-weight="normal" fill="#222">khác RX: c_cross</text>
+<text x="640.0" y="917.0" font-size="11" text-anchor="start" font-weight="normal" fill="#777">UT-HAR (1 RX): chỉ có một khối chéo</text>
+<line x1="450.0" y1="924.0" x2="450.0" y2="952.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="335.0" y="954.0" width="230.0" height="40.0" rx="20.0" fill="#e3f5f4" stroke="#2b8c85" stroke-width="1.4" filter="url(#sh)"/>
+<text x="450.0" y="978.9" font-size="13.5" text-anchor="middle" font-weight="bold" fill="#1f6b65">h_k = CLS đầu ra  (D = 64)</text>
+<line x1="565.0" y1="974.0" x2="610.0" y2="974.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="616.0" y="970.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">gộp với nhánh tốc độ a_k</text>
+<text x="616.0" y="986.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">→ Khối 3 (k = 1 … K)</text>
+<text x="320.0" y="970.0" font-size="12" text-anchor="end" font-weight="normal" fill="#333">lặp cho mọi khoảnh khắc</text>
+<text x="320.0" y="986.0" font-size="12" text-anchor="end" font-weight="normal" fill="#333">k = 1 … K</text>
+<rect x="60.0" y="1024.0" width="780.0" height="190.0" rx="8" fill="#fafafa" stroke="#999" stroke-width="1"/>
+<text x="80.0" y="1046.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222"></text>
+<text x="430.0" y="1046.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222">UT-HAR</text>
+<text x="650.0" y="1046.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222">SSHAR-ESP</text>
+<line x1="70.0" y1="1055.0" x2="830.0" y2="1055.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="1072.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Bố cục R × A × S</text>
+<text x="430.0" y="1072.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">1 × 3 × 30</text>
+<text x="650.0" y="1072.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">3 × 1 × 56</text>
+<line x1="70.0" y1="1081.0" x2="830.0" y2="1081.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="1098.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">W / stride / K</text>
+<text x="430.0" y="1098.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">32 / 16 / 14</text>
+<text x="650.0" y="1098.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">64 / 32 / 30</text>
+<line x1="70.0" y1="1107.0" x2="830.0" y2="1107.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="1124.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Đoạn vào Khối 1 mỗi khoảnh khắc</text>
+<text x="430.0" y="1124.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">90</text>
+<text x="650.0" y="1124.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">168</text>
+<line x1="70.0" y1="1133.0" x2="830.0" y2="1133.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="1150.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Gộp anten</text>
+<text x="430.0" y="1150.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">Linear(192 → 64)</text>
+<text x="650.0" y="1150.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">đồng nhất</text>
+<line x1="70.0" y1="1159.0" x2="830.0" y2="1159.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="1176.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Token Khối 2</text>
+<text x="430.0" y="1176.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">30 + CLS</text>
+<text x="650.0" y="1176.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">168 + CLS</text>
+<line x1="70.0" y1="1185.0" x2="830.0" y2="1185.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="1202.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Bias khác RX (c_cross)</text>
+<text x="430.0" y="1202.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">không có</text>
+<text x="650.0" y="1202.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">có</text>
 </svg>

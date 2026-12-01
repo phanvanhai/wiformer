@@ -43,9 +43,22 @@ Lý do chọn số lớp Khối 3 khoảng K/5: chuỗi càng nhiều khoảnh k
 
 ## 4. Luồng xử lý
 
-Hình nhánh hình dạng (một khoảnh khắc): [doc/wiformer_v6_shape_branch.svg](doc/wiformer_v6_shape_branch.svg)
+Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc`):
+
+| Hình | File |
+|---|---|
+| Tổng quan | [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg) |
+| Nhánh hình dạng (một khoảnh khắc) | [doc/wiformer_v6_shape_branch.svg](doc/wiformer_v6_shape_branch.svg) |
+| Nhánh tốc độ (một khoảnh khắc) | [doc/wiformer_v6_speed_branch.svg](doc/wiformer_v6_speed_branch.svg) |
+| Gộp hai nhánh, Khối 3, phân loại | [doc/wiformer_v6_fusion_block3.svg](doc/wiformer_v6_fusion_block3.svg) |
+
+![Tổng quan v6](doc/wiformer_v6_overview.svg)
 
 ![Nhánh hình dạng v6](doc/wiformer_v6_shape_branch.svg)
+
+![Nhánh tốc độ v6](doc/wiformer_v6_speed_branch.svg)
+
+![Gộp hai nhánh, Khối 3 và phân loại v6](doc/wiformer_v6_fusion_block3.svg)
 
 (R = số RX, A = số anten mỗi RX, S = số subcarrier, K = số khoảnh khắc, W = độ dài cửa sổ, D = 64)
 

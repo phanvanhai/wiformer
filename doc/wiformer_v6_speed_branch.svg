@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="868" viewBox="0 0 900 868" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#444"/></marker><filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.16"/></filter></defs>
+<rect width="900" height="868" fill="#ffffff"/>
+<text x="450.0" y="36" font-size="21" text-anchor="middle" font-weight="bold" fill="#222">WiFormer v6 — nhánh tốc độ (một khoảnh khắc k)</text>
+<text x="450.0" y="60" font-size="13" text-anchor="middle" fill="#555">Kích thước theo UT-HAR: W = 32 mẫu, fs = 125 Hz, 90 kênh.  SSHAR-ESP: xem bảng cuối hình.</text>
+<rect x="60.0" y="80.0" width="230.0" height="170.0" rx="10" fill="#e4f4f7" stroke="#2f8fa6" stroke-width="1.4" filter="url(#sh)"/>
+<text x="74.0" y="104.0" font-size="13" text-anchor="start" font-weight="bold" fill="#1d6476">① Đoạn W mẫu của một kênh</text>
+<rect x="335.0" y="80.0" width="230.0" height="170.0" rx="10" fill="#e4f4f7" stroke="#2f8fa6" stroke-width="1.4" filter="url(#sh)"/>
+<text x="349.0" y="104.0" font-size="13" text-anchor="start" font-weight="bold" fill="#1d6476">② Trừ trung bình × cửa sổ Hann</text>
+<rect x="610.0" y="80.0" width="230.0" height="170.0" rx="10" fill="#e4f4f7" stroke="#2f8fa6" stroke-width="1.4" filter="url(#sh)"/>
+<text x="624.0" y="104.0" font-size="13" text-anchor="start" font-weight="bold" fill="#1d6476">③ log1p|rfft|, bỏ DC</text>
+<polyline points="76.0,143.6 79.3,141.7 82.6,148.8 85.9,158.3 89.2,161.9 92.5,158.3 95.8,154.4 99.1,156.9 102.4,164.4 105.7,168.7 109.0,164.6 112.3,155.5 115.6,150.0 118.9,151.8 122.2,156.2 125.5,155.5 128.8,148.6 132.1,142.9 135.4,145.8 138.7,156.7 142.0,167.1 145.3,170.2 148.6,167.7 151.9,166.7 155.2,170.7 158.5,174.5 161.8,170.2 165.1,156.4 168.4,140.9 171.7,133.1 175.0,134.6 178.3,139.2 181.6,140.8 184.9,141.1 188.2,146.9 191.5,161.4 194.8,178.5 198.1,188.0 201.4,185.5 204.7,176.3 208.0,168.9 211.3,165.5 214.6,160.9 217.9,150.0 221.2,136.0 224.5,127.9 227.8,131.6 231.1,143.3 234.4,153.6 237.7,157.1 241.0,157.5 244.3,161.7 247.6,170.5 250.9,177.0 254.2,174.4 257.5,163.7 260.8,153.8 264.1,151.7 267.4,155.4 270.7,157.2 274.0,152.6" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<line x1="76.0" y1="157.0" x2="274.0" y2="157.0" stroke="#c0392b" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="274.0" y="222.0" font-size="11" text-anchor="end" font-weight="normal" fill="#c0392b">mức trung bình của đoạn</text>
+<text x="76.0" y="240.0" font-size="11" text-anchor="start" font-weight="normal" fill="#555">t = 1 … W</text>
+<polyline points="351.0,157.0 354.3,156.9 357.6,156.6 360.9,156.2 364.2,155.6 367.5,154.8 370.8,153.8 374.1,152.8 377.4,151.5 380.7,150.2 384.0,148.8 387.3,147.2 390.6,145.6 393.9,143.9 397.2,142.2 400.5,140.5 403.8,138.8 407.1,137.1 410.4,135.4 413.7,133.8 417.0,132.2 420.3,130.8 423.6,129.5 426.9,128.2 430.2,127.2 433.5,126.2 436.8,125.4 440.1,124.8 443.4,124.4 446.7,124.1 450.0,124.0 453.3,124.1 456.6,124.4 459.9,124.8 463.2,125.4 466.5,126.2 469.8,127.2 473.1,128.2 476.4,129.5 479.7,130.8 483.0,132.2 486.3,133.8 489.6,135.4 492.9,137.1 496.2,138.8 499.5,140.5 502.8,142.2 506.1,143.9 509.4,145.6 512.7,147.2 516.0,148.8 519.3,150.2 522.6,151.5 525.9,152.8 529.2,153.8 532.5,154.8 535.8,155.6 539.1,156.2 542.4,156.6 545.7,156.9 549.0,157.0" fill="none" stroke="#e08a1e" stroke-width="1.3" stroke-dasharray="5,4"/>
+<polyline points="351.0,157.0 354.3,157.1 357.6,157.4 360.9,157.8 364.2,158.4 367.5,159.2 370.8,160.2 374.1,161.2 377.4,162.5 380.7,163.8 384.0,165.2 387.3,166.8 390.6,168.4 393.9,170.1 397.2,171.8 400.5,173.5 403.8,175.2 407.1,176.9 410.4,178.6 413.7,180.2 417.0,181.8 420.3,183.2 423.6,184.5 426.9,185.8 430.2,186.8 433.5,187.8 436.8,188.6 440.1,189.2 443.4,189.6 446.7,189.9 450.0,190.0 453.3,189.9 456.6,189.6 459.9,189.2 463.2,188.6 466.5,187.8 469.8,186.8 473.1,185.8 476.4,184.5 479.7,183.2 483.0,181.8 486.3,180.2 489.6,178.6 492.9,176.9 496.2,175.2 499.5,173.5 502.8,171.8 506.1,170.1 509.4,168.4 512.7,166.8 516.0,165.2 519.3,163.8 522.6,162.5 525.9,161.2 529.2,160.2 532.5,159.2 535.8,158.4 539.1,157.8 542.4,157.4 545.7,157.1 549.0,157.0" fill="none" stroke="#e08a1e" stroke-width="1.3" stroke-dasharray="5,4"/>
+<polyline points="351.0,157.0 354.3,157.0 357.6,156.9 360.9,157.0 364.2,157.2 367.5,157.1 370.8,156.8 374.1,157.0 377.4,158.2 380.7,159.4 384.0,158.9 387.3,156.6 390.6,154.6 393.9,155.0 397.2,156.6 400.5,156.2 403.8,152.4 407.1,148.5 410.4,149.7 413.7,156.8 417.0,164.6 420.3,167.5 423.6,165.9 426.9,165.5 430.2,169.4 433.5,173.3 436.8,169.6 440.1,156.5 443.4,141.1 446.7,133.1 450.0,134.6 453.3,139.2 456.6,141.0 459.9,141.5 463.2,147.4 466.5,161.1 469.8,176.5 473.1,184.0 476.4,180.8 479.7,172.3 483.0,165.9 486.3,163.0 489.6,159.5 492.9,152.8 496.2,145.4 499.5,142.4 502.8,145.6 506.1,151.6 509.4,155.8 512.7,157.0 516.0,157.1 519.3,158.0 522.6,159.2 525.9,159.6 529.2,158.7 532.5,157.4 535.8,156.9 539.1,156.9 542.4,157.0 545.7,157.0 549.0,157.0" fill="none" stroke="#2c5a96" stroke-width="1.2"/>
+<text x="351.0" y="222.0" font-size="11" text-anchor="start" font-weight="normal" fill="#9a5a0a">Hann (chia cho trung bình = 1)</text>
+<text x="351.0" y="240.0" font-size="11" text-anchor="start" font-weight="normal" fill="#555">→ búp phụ −31 dB (chữ nhật: −13 dB)</text>
+<rect x="632.8" y="124.0" width="9.7" height="80.0" fill="#cccccc"/>
+<rect x="643.9" y="165.1" width="9.7" height="38.9" fill="#2f8fa6"/>
+<rect x="655.1" y="159.5" width="9.7" height="44.5" fill="#2f8fa6"/>
+<rect x="666.3" y="150.7" width="9.7" height="53.3" fill="#2f8fa6"/>
+<rect x="677.5" y="143.1" width="9.7" height="60.9" fill="#2f8fa6"/>
+<rect x="688.6" y="142.7" width="9.7" height="61.3" fill="#2f8fa6"/>
+<rect x="699.8" y="150.9" width="9.7" height="53.1" fill="#2f8fa6"/>
+<rect x="711.0" y="163.7" width="9.7" height="40.3" fill="#2f8fa6"/>
+<rect x="722.2" y="176.2" width="9.7" height="27.8" fill="#2f8fa6"/>
+<rect x="733.3" y="183.7" width="9.7" height="20.3" fill="#2f8fa6"/>
+<rect x="744.5" y="184.0" width="9.7" height="20.0" fill="#2f8fa6"/>
+<rect x="755.7" y="178.9" width="9.7" height="25.1" fill="#2f8fa6"/>
+<rect x="766.9" y="173.7" width="9.7" height="30.3" fill="#2f8fa6"/>
+<rect x="778.0" y="173.3" width="9.7" height="30.7" fill="#2f8fa6"/>
+<rect x="789.2" y="178.1" width="9.7" height="25.9" fill="#2f8fa6"/>
+<rect x="800.4" y="183.7" width="9.7" height="20.3" fill="#2f8fa6"/>
+<rect x="811.6" y="185.0" width="9.7" height="19.0" fill="#2f8fa6"/>
+<line x1="632.0" y1="204.0" x2="822.0" y2="204.0" stroke="#666" stroke-width="1"/>
+<line x1="631.6" y1="194.0" x2="643.6" y2="206.0" stroke="#c0392b" stroke-width="1.6"/>
+<line x1="631.6" y1="206.0" x2="643.6" y2="194.0" stroke="#c0392b" stroke-width="1.6"/>
+<text x="638.0" y="222.0" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#c0392b">DC</text>
+<text x="822.0" y="222.0" font-size="10.5" text-anchor="end" font-weight="normal" fill="#555">f (Hz)</text>
+<text x="632.0" y="240.0" font-size="11" text-anchor="start" font-weight="normal" fill="#555">giữ W/2 = 16 bin: 3.9 … 62.5 Hz</text>
+<line x1="292.0" y1="165.0" x2="331.0" y2="165.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="567.0" y1="165.0" x2="606.0" y2="165.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="450.0" y="274.0" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#333">làm cho từng kênh (rx, anten, sub) của khoảnh khắc: 90 phổ (ESP: 168)</text>
+<line x1="450.0" y1="282.0" x2="450.0" y2="306.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="60.0" y="308.0" width="780.0" height="200.0" rx="10" fill="#e4f4f7" stroke="#2f8fa6" stroke-width="1.4" filter="url(#sh)"/>
+<text x="78.0" y="333.0" font-size="15" text-anchor="start" font-weight="bold" fill="#1d6476">④ Trung bình phổ trên mọi kênh</text>
+<rect x="142.5" y="366.3" width="7.0" height="13.7" fill="#7fbccb"/>
+<rect x="150.5" y="367.0" width="7.0" height="13.0" fill="#7fbccb"/>
+<rect x="158.5" y="366.8" width="7.0" height="13.2" fill="#7fbccb"/>
+<rect x="166.5" y="360.8" width="7.0" height="19.2" fill="#7fbccb"/>
+<rect x="174.5" y="354.0" width="7.0" height="26.0" fill="#7fbccb"/>
+<rect x="182.5" y="355.0" width="7.0" height="25.0" fill="#7fbccb"/>
+<rect x="190.5" y="363.6" width="7.0" height="16.4" fill="#7fbccb"/>
+<rect x="198.5" y="371.2" width="7.0" height="8.8" fill="#7fbccb"/>
+<rect x="206.5" y="371.6" width="7.0" height="8.4" fill="#7fbccb"/>
+<rect x="214.5" y="367.9" width="7.0" height="12.1" fill="#7fbccb"/>
+<rect x="222.5" y="367.1" width="7.0" height="12.9" fill="#7fbccb"/>
+<rect x="230.5" y="370.8" width="7.0" height="9.2" fill="#7fbccb"/>
+<rect x="238.5" y="373.6" width="7.0" height="6.4" fill="#7fbccb"/>
+<rect x="246.5" y="371.5" width="7.0" height="8.5" fill="#7fbccb"/>
+<rect x="254.5" y="367.5" width="7.0" height="12.5" fill="#7fbccb"/>
+<rect x="262.5" y="367.5" width="7.0" height="12.5" fill="#7fbccb"/>
+<line x1="142.0" y1="380.0" x2="270.0" y2="380.0" stroke="#666" stroke-width="1"/>
+<text x="134.0" y="372.0" font-size="11" text-anchor="end" font-weight="normal" fill="#333">kênh 1</text>
+<rect x="142.5" y="402.6" width="7.0" height="13.4" fill="#7fbccb"/>
+<rect x="150.5" y="406.4" width="7.0" height="9.6" fill="#7fbccb"/>
+<rect x="158.5" y="400.6" width="7.0" height="15.4" fill="#7fbccb"/>
+<rect x="166.5" y="390.7" width="7.0" height="25.3" fill="#7fbccb"/>
+<rect x="174.5" y="390.0" width="7.0" height="26.0" fill="#7fbccb"/>
+<rect x="182.5" y="393.5" width="7.0" height="22.5" fill="#7fbccb"/>
+<rect x="190.5" y="392.6" width="7.0" height="23.4" fill="#7fbccb"/>
+<rect x="198.5" y="395.0" width="7.0" height="21.0" fill="#7fbccb"/>
+<rect x="206.5" y="404.1" width="7.0" height="11.9" fill="#7fbccb"/>
+<rect x="214.5" y="407.5" width="7.0" height="8.5" fill="#7fbccb"/>
+<rect x="222.5" y="402.7" width="7.0" height="13.3" fill="#7fbccb"/>
+<rect x="230.5" y="402.9" width="7.0" height="13.1" fill="#7fbccb"/>
+<rect x="238.5" y="408.4" width="7.0" height="7.6" fill="#7fbccb"/>
+<rect x="246.5" y="407.0" width="7.0" height="9.0" fill="#7fbccb"/>
+<rect x="254.5" y="401.8" width="7.0" height="14.2" fill="#7fbccb"/>
+<rect x="262.5" y="404.6" width="7.0" height="11.4" fill="#7fbccb"/>
+<line x1="142.0" y1="416.0" x2="270.0" y2="416.0" stroke="#666" stroke-width="1"/>
+<text x="134.0" y="408.0" font-size="11" text-anchor="end" font-weight="normal" fill="#333">kênh 2</text>
+<text x="206.0" y="446.0" font-size="18" text-anchor="middle" font-weight="bold" fill="#555">⋮</text>
+<rect x="142.5" y="481.0" width="7.0" height="7.0" fill="#7fbccb"/>
+<rect x="150.5" y="474.1" width="7.0" height="13.9" fill="#7fbccb"/>
+<rect x="158.5" y="474.8" width="7.0" height="13.2" fill="#7fbccb"/>
+<rect x="166.5" y="472.8" width="7.0" height="15.2" fill="#7fbccb"/>
+<rect x="174.5" y="464.6" width="7.0" height="23.4" fill="#7fbccb"/>
+<rect x="182.5" y="468.2" width="7.0" height="19.8" fill="#7fbccb"/>
+<rect x="190.5" y="462.0" width="7.0" height="26.0" fill="#7fbccb"/>
+<rect x="198.5" y="466.1" width="7.0" height="21.9" fill="#7fbccb"/>
+<rect x="206.5" y="470.8" width="7.0" height="17.2" fill="#7fbccb"/>
+<rect x="214.5" y="469.4" width="7.0" height="18.6" fill="#7fbccb"/>
+<rect x="222.5" y="478.6" width="7.0" height="9.4" fill="#7fbccb"/>
+<rect x="230.5" y="475.0" width="7.0" height="13.0" fill="#7fbccb"/>
+<rect x="238.5" y="478.0" width="7.0" height="10.0" fill="#7fbccb"/>
+<rect x="246.5" y="480.3" width="7.0" height="7.7" fill="#7fbccb"/>
+<rect x="254.5" y="475.2" width="7.0" height="12.8" fill="#7fbccb"/>
+<rect x="262.5" y="481.6" width="7.0" height="6.4" fill="#7fbccb"/>
+<line x1="142.0" y1="488.0" x2="270.0" y2="488.0" stroke="#666" stroke-width="1"/>
+<text x="134.0" y="480.0" font-size="11" text-anchor="end" font-weight="normal" fill="#333">kênh 90</text>
+<line x1="286.0" y1="418.0" x2="350.0" y2="418.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<text x="318.0" y="410.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#1d6476">mean</text>
+<rect x="366.0" y="421.3" width="14.2" height="46.7" fill="#2f8fa6"/>
+<rect x="382.2" y="414.3" width="14.2" height="53.7" fill="#2f8fa6"/>
+<rect x="398.5" y="399.3" width="14.2" height="68.7" fill="#2f8fa6"/>
+<rect x="414.8" y="377.8" width="14.2" height="90.2" fill="#2f8fa6"/>
+<rect x="431.0" y="359.9" width="14.2" height="108.1" fill="#2f8fa6"/>
+<rect x="447.2" y="358.0" width="14.2" height="110.0" fill="#2f8fa6"/>
+<rect x="463.5" y="373.5" width="14.2" height="94.5" fill="#2f8fa6"/>
+<rect x="479.8" y="395.3" width="14.2" height="72.7" fill="#2f8fa6"/>
+<rect x="496.0" y="412.0" width="14.2" height="56.0" fill="#2f8fa6"/>
+<rect x="512.2" y="420.4" width="14.2" height="47.6" fill="#2f8fa6"/>
+<rect x="528.5" y="423.3" width="14.2" height="44.7" fill="#2f8fa6"/>
+<rect x="544.8" y="424.1" width="14.2" height="43.9" fill="#2f8fa6"/>
+<rect x="561.0" y="424.2" width="14.2" height="43.8" fill="#2f8fa6"/>
+<rect x="577.2" y="424.2" width="14.2" height="43.8" fill="#2f8fa6"/>
+<rect x="593.5" y="424.2" width="14.2" height="43.8" fill="#2f8fa6"/>
+<rect x="609.8" y="424.2" width="14.2" height="43.8" fill="#2f8fa6"/>
+<line x1="365.0" y1="468.0" x2="625.0" y2="468.0" stroke="#666" stroke-width="1"/>
+<text x="365.0" y="486.0" font-size="11" text-anchor="start" font-weight="normal" fill="#555">3.9 Hz</text>
+<text x="625.0" y="486.0" font-size="11" text-anchor="end" font-weight="normal" fill="#555">62.5 Hz</text>
+<text x="495.0" y="486.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#555">16 bin</text>
+<text x="658.0" y="374.0" font-size="12" text-anchor="start" font-weight="normal" fill="#1d6476">Tốc độ thay đổi biên độ</text>
+<text x="658.0" y="393.0" font-size="12" text-anchor="start" font-weight="normal" fill="#1d6476">do chuyển động gần như</text>
+<text x="658.0" y="412.0" font-size="12" text-anchor="start" font-weight="normal" fill="#1d6476">chung cho mọi kênh</text>
+<text x="658.0" y="431.0" font-size="12" text-anchor="start" font-weight="normal" fill="#1d6476">→ lấy trung bình để giảm</text>
+<text x="658.0" y="450.0" font-size="12" text-anchor="start" font-weight="normal" fill="#1d6476">nhiễu, không cần chọn kênh.</text>
+<line x1="450.0" y1="508.0" x2="450.0" y2="534.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="255.0" y="539.0" width="210.0" height="38.0" rx="19.0" fill="#e4f4f7" stroke="#2f8fa6" stroke-width="1.4" filter="url(#sh)"/>
+<text x="360.0" y="562.7" font-size="13" text-anchor="middle" font-weight="bold" fill="#1d6476">⑤ Linear(16 → 64)</text>
+<line x1="466.0" y1="558.0" x2="520.0" y2="558.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<rect x="525.0" y="539.0" width="190.0" height="38.0" rx="19.0" fill="#e3f5f4" stroke="#2b8c85" stroke-width="1.4" filter="url(#sh)"/>
+<text x="620.0" y="562.9" font-size="13.5" text-anchor="middle" font-weight="bold" fill="#1f6b65">a_k  (D = 64)</text>
+<text x="720.0" y="562.0" font-size="12" text-anchor="start" font-weight="normal" fill="#333">→ gộp với h_k</text>
+<rect x="60.0" y="598.0" width="780.0" height="74.0" rx="8" fill="#fafafa" stroke="#bbb" stroke-width="1"/>
+<text x="78.0" y="622.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">Ý nghĩa: phổ biên độ ngắn hạn cho biết biên độ CSI dao động nhanh hay chậm, liên hệ với tốc độ</text>
+<text x="78.0" y="642.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">thay đổi độ dài đường phản xạ (mô hình CSI–tốc độ của CARM). Không phải phổ Doppler (không dùng pha).</text>
+<text x="78.0" y="662.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#555">Hann + chồng 50 %: tổng các cửa sổ là hằng số (COLA), không mẫu nào bị giảm trọng số.</text>
+<rect x="60.0" y="690.0" width="780.0" height="164.0" rx="8" fill="#fafafa" stroke="#999" stroke-width="1"/>
+<text x="80.0" y="712.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222"></text>
+<text x="430.0" y="712.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222">UT-HAR</text>
+<text x="650.0" y="712.0" font-size="13" text-anchor="start" font-weight="bold" fill="#222">SSHAR-ESP</text>
+<line x1="70.0" y1="721.0" x2="830.0" y2="721.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="738.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">W  /  fs</text>
+<text x="430.0" y="738.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">32  /  125 Hz</text>
+<text x="650.0" y="738.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">64  /  200 Hz</text>
+<line x1="70.0" y1="747.0" x2="830.0" y2="747.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="764.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Số bin (W/2) và bước tần số fs/W</text>
+<text x="430.0" y="764.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">16 bin,  3.9 Hz</text>
+<text x="650.0" y="764.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">32 bin,  3.1 Hz</text>
+<line x1="70.0" y1="773.0" x2="830.0" y2="773.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="790.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Dải tần giữ lại</text>
+<text x="430.0" y="790.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">3.9 … 62.5 Hz</text>
+<text x="650.0" y="790.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">3.1 … 100 Hz</text>
+<line x1="70.0" y1="799.0" x2="830.0" y2="799.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="816.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Số kênh lấy trung bình</text>
+<text x="430.0" y="816.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">90 (3 anten × 30)</text>
+<text x="650.0" y="816.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">168 (3 RX × 56)</text>
+<line x1="70.0" y1="825.0" x2="830.0" y2="825.0" stroke="#ddd" stroke-width="1"/>
+<text x="80.0" y="842.0" font-size="12.5" text-anchor="start" font-weight="bold" fill="#222">Tham số của nhánh</text>
+<text x="430.0" y="842.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">16·64 + 64 = 1 088</text>
+<text x="650.0" y="842.0" font-size="12.5" text-anchor="start" font-weight="normal" fill="#222">32·64 + 64 = 2 112</text>
+</svg>
