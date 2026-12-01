@@ -10,6 +10,7 @@ from .cnn_gru import CNN_GRU
 from .wiformer import WiFormer
 from .wiformer_v4 import WiFormerV4
 from .wiformer_v5 import WiFormerV5
+from .wiformer_v6 import WiFormerV6
 
 SUPPORTED_MODELS = [
     "mlp",
@@ -22,6 +23,7 @@ SUPPORTED_MODELS = [
     "wiformer",
     "wiformer_v4",
     "wiformer_v5",
+    "wiformer_v6",
 ]
 
 
@@ -94,6 +96,13 @@ def get_model(model_name, input_shape, num_classes, **kwargs):
 
     if model_name == "wiformer_v5":
         return WiFormerV5(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "wiformer_v6":
+        return WiFormerV6(
             input_shape=input_shape,
             num_classes=num_classes,
             **kwargs,

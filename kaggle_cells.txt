@@ -1,5 +1,5 @@
 ############################################################################
-# KAGGLE - WiFormer v5: 2 ô code
+# KAGGLE - WiFormer v6: 2 ô code
 #   CELL 1: cấu hình + lấy code   (chỉ cần sửa phần cấu hình)
 #   CELL 2: chạy + tổng hợp + đóng gói Output   (không sửa)
 #
@@ -11,65 +11,47 @@
 #   checkpoint = epoch có val acc cao nhất. Seed mặc định 42.
 # Chạy tiếp phiên sau: thêm Output phiên trước làm Input, đặt PREV_RESULTS (run đã xong được bỏ qua).
 #
+# ------------------------------- v6 --------------------------------------
+# Góc nhìn = RX (anten của một RX gộp theo subcarrier); W, K, số lớp Khối 3 suy ra từ fs, T:
+#   SSHAR-ESP: 3 RX x 1 anten x 56 sub, W 64, K 30, Khối 3 6 lớp  -> GIỐNG HỆT v5: dùng lại kết quả v5
+#              (results/v5/sshar_cross_user), không cần chạy lại.
+#   UT_HAR   : 1 RX x 3 anten x 30 sub, W 32, K 14, Khối 3 3 lớp  -> cần chạy mới.
+#
 # ---------------------------- CẤU HÌNH MẪU ----------------------------
 # Chọn DATASET ở CELL 1, rồi sửa khối SSHAR_* hoặc UT_* tương ứng (khối kia bị bỏ qua).
-# Hai phiên chạy song song (vd account 1: SSHAR, account 2: UT_HAR) chỉ khác dòng DATASET.
 #
-# SSHAR-ESP, chéo người (SSHAR_CASE = fold 0..4, mỗi account 1 fold); SSHAR_SEEDS = [42]:
-#   SSHAR_VARIANTS = ['full'] (~3.3 h) | ['gate', 'wo_shape'] | ['wo_mdrop', 'wo_speed', 'shape_mean']
-#   | ['wo_order', 'sym_bias', 'no_overlap', 'no_win']        (tất cả xong 5 fold: results/v5/sshar_cross_user)
-#   SSHAR_VARIANTS = ['full_level']   (fold 0 xong: kém full 18 điểm)
-#   SSHAR_VARIANTS = ['k2_nobias']    (Khối 2 không bias vị trí; fold 0, 1)
-#   SSHAR_VARIANTS = ['full'], SSHAR_EXTRA = '--window=96'   (khoảnh khắc 0.48 s, K = 19; fold 0, 1)
-#   SSHAR_VARIANTS = ['abs_sub']      (Khối 2 + embedding vị trí tuyệt đối theo subcarrier; fold 0)   <- đang điền sẵn
+# UT_HAR (split có sẵn), 5 seed: UT_SEEDS = [42, 3407, 1024, 2024, 0]
+#   UT_VARIANTS = ['nonorm']   min-max toàn cục theo train (giống AMCS-TCN)        <- đang điền sẵn (seed 42)
+#   UT_VARIANTS = ['full']     z-score theo RX (chuẩn hoá của mô hình chính)
 #
-# UT_HAR (split có sẵn), ~45 phút / seed:
-#   UT_VARIANTS = ['full']         SEEDS 5 seed                          (xong: z-score theo RX)
-#   UT_VARIANTS = ['nonorm']       SEEDS 5 seed                          (xong: min-max toàn cục)
-#   UT_VARIANTS = ['nonorm_level'] SEEDS 5 seed                          (xong: + mức tín hiệu theo kênh)
-#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2' / '--mod_drop=0'
-#     / '--epochs=200' / '--epochs=200 --class_weights=...'        (xong, seed 42: không cải thiện test)
-#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--k2_bias=none'               (Khối 2 không bias vị trí)
-#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--window=64 --k3_layers=3'    (khoảnh khắc 0.51 s, K = 6, Khối 3: 3 lớp)
-#   UT_VARIANTS = ['nonorm_abs']   seed 42      (xong: val 98.6 nhưng test 95.8)
-#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--v5_ablation=shape_mean'     (Khối 2 = trung bình các token)
-#   UT_VARIANTS = ['nonorm_ant']   seed 42      (1 RX: gộp 3 anten mỗi subcarrier, Khối 2 trên 30 token)   <- đang điền sẵn
-#   5 seed: UT_SEEDS = [42, 3407, 1024, 2024, 0]
+# SSHAR-ESP, chéo người (SSHAR_CASE = fold 0..4): chỉ cần cho biến thể mới, các biến thể dưới đây
+#   đã có ở v5 (giống hệt v6).
 #
 # ------------------------------ BIẾN THỂ --------------------------------
-# (python ablation.py --model=wiformer_v5 --list; kiến trúc: WiFormer_v5_Architecture.md)
-#   full        v5: mỗi khoảnh khắc 2 nhánh: hình dạng (Conv -> Khối 2) + tốc độ (phổ Hann trung bình
-#               qua rx, sub), gộp Linear(2D -> D), modality dropout 0.5 -> Khối 3        [mô hình chính]
+# (python ablation.py --model=wiformer_v6 --list; kiến trúc: WiFormer_v6_Architecture.md)
+#   full        v6: mỗi khoảnh khắc 2 nhánh: hình dạng (Conv -> gộp anten -> Khối 2) + tốc độ (phổ Hann
+#               trung bình mọi kênh), gộp Linear(2D -> D), modality dropout 0.5 -> Khối 3  [mô hình chính]
 #   gate        gộp bằng cổng vô hướng thay cho gộp tuyến tính
 #   wo_shape    chỉ nhánh tốc độ          wo_speed    chỉ nhánh hình dạng
-#   wo_mdrop    không modality dropout    shape_mean  Khối 2 = trung bình 168 token
+#   wo_mdrop    không modality dropout    shape_mean  Khối 2 = trung bình các token (rx, sub)
+#   k2_nobias   Khối 2 không có bias vị trí
 #   wo_order    Khối 3 = trung bình các khoảnh khắc
 #   sym_bias    bias Khối 3 đối xứng b[|i-j|]
-#   no_overlap  stride = W (K = 15)       no_win      một khoảnh khắc = cả chuỗi (K = 1)
+#   no_overlap  CHỈ SSHAR: stride = W (K = 15)     no_win   CHỈ SSHAR: một khoảnh khắc = cả chuỗi (K = 1)
 #   nonorm      CHỈ UT_HAR: đầu vào = min-max toàn cục theo train (giống AMCS-TCN), mô hình không
 #               chuẩn hoá theo mẫu (giữ mức biên độ)
-#   k2_nobias   Khối 2 không có bias vị trí (attention thuần trên tập các kênh, --k2_bias=none)
-#   full_level  full + mức tín hiệu từng kênh của mỗi khoảnh khắc vào nhánh tốc độ (--speed_level);
-#               với chuẩn hoá theo mẫu, đó là độ lệch chậm so với mức trung bình của mẫu
-#   nonorm_level CHỈ UT_HAR: nonorm + biên độ trung bình từng kênh của mỗi khoảnh khắc (Linear(R*S, D))
-#               cộng vào nhánh tốc độ (--speed_level)
-#   abs_sub     full + embedding học được theo chỉ số subcarrier E[s] (dùng chung cho các RX và
-#               khoảnh khắc) cộng vào token của Khối 2 (--k2_abs=sub)
-#   nonorm_abs  CHỈ UT_HAR: nonorm + --k2_abs=sub (vân tay mức biên độ theo kênh trong Khối 2)
-#   nonorm_ant  CHỈ UT_HAR: nonorm + --ant_merge: góc nhìn = RX, 3 anten của một subcarrier gộp
-#               Linear(3D -> D) thành 1 token, Khối 2 attention trên 1 RX x 30 subcarrier
 #
 # ------------------------------- EXTRA ----------------------------------
 # Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
 #   --epochs=2                       chạy thử nhanh
-#   --k3_layers=6                    số lớp Khối 3
+#   --k3_layers=N                    ép số lớp Khối 3 (mặc định: max(2, round(K/5)))
 #   --class_weights=auto | K số      CE có trọng số (thứ tự lớp của dataset; UT_HAR khác SSHAR!)
-#   --window=.. --stride=..          độ dài / bước khoảnh khắc
+#   --window=.. --stride=..          ép độ dài / bước khoảnh khắc (mặc định: bội 16 gần 0.3 s, W/2)
 #
 # ------------------------------ KẾT QUẢ ---------------------------------
-# Mỗi run một thư mục <dataset>_<split>_<variant>[_s<seed>]: sshar_esp_user_c0_full,
-#   ut_har_official_nonorm_s3407, ... (seed 42 không có hậu tố). Cùng biến thể nhưng EXTRA khác vẫn ra
-#   cùng tên thư mục -> khi tải về, giữ mỗi RUN_TAG trong một thư mục riêng.
+# Mỗi run một thư mục <dataset>_<split>_<variant>[_s<seed>]: ut_har_official_nonorm_s3407, ...
+#   (seed 42 không có hậu tố). Cùng biến thể nhưng EXTRA khác vẫn ra cùng tên thư mục -> khi tải về,
+#   giữ mỗi RUN_TAG trong một thư mục riêng.
 ############################################################################
 
 
@@ -81,24 +63,24 @@ DATA_PATHS = {
 }
 
 REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
-BRANCH     = 'wiformer_v5'
-MODEL      = 'wiformer_v5'
+BRANCH     = 'wiformer_v6'
+MODEL      = 'wiformer_v6'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
-DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
+DATASET = 'ut_har'                 # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
 
 # ----- dùng khi DATASET = 'sshar_esp' (chéo người, mỗi account 1 fold) -----
 SSHAR_CASE     = 0                 # fold 0..4
-SSHAR_VARIANTS = ['abs_sub']
+SSHAR_VARIANTS = ['full']
 SSHAR_SEEDS    = [42]
 SSHAR_EXTRA    = ''
-SSHAR_RUN_TAG  = f'sshar_v5_abs_sub_c{SSHAR_CASE}'
+SSHAR_RUN_TAG  = f'sshar_v6_full_c{SSHAR_CASE}'
 
 # ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
-UT_VARIANTS    = ['nonorm_ant']    # full (z-score theo RX) | nonorm (min-max toàn cục, như AMCS-TCN)
+UT_VARIANTS    = ['nonorm']        # nonorm (min-max toàn cục, như AMCS-TCN) | full (z-score theo RX)
 UT_SEEDS       = [42]
 UT_EXTRA       = ''
-UT_RUN_TAG     = 'ut_har_v5_nonorm_ant'
+UT_RUN_TAG     = 'ut_har_v6_nonorm'
 
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------

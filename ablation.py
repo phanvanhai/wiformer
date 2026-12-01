@@ -211,6 +211,37 @@ V5_SETS = {
 }
 V5_SETS["core"] = V5_SETS["all"]
 
+# ---- WiFormer v6 (--model=wiformer_v6) ----
+# View = RX (antennas of one RX merged per subcarrier); W, K and Block 3 depth from (fs, T).
+# On SSHAR-ESP (1 antenna, W 64, K 30, Block 3 6 layers) v6 = v5: the v5 runs are reused.
+# full = main design; every other variant changes one thing of full.
+V6_VARIANTS = {
+    "full": ("Full", "WiFormer v6 (view = RX; shape: Conv -> antennas merged -> Block 2; speed: averaged "
+                     "Hann spectrum; linear fusion; mod_drop 0.5; sizes from fs, T)", ["--v6_ablation=full"]),
+    "gate": ("Fusion", "Scalar gate per moment instead of the linear fusion",
+             ["--v6_ablation=full", "--fusion=gate"]),
+    "wo_shape": ("Branch", "Speed branch only (no Conv / Block 2)", ["--v6_ablation=wo_shape"]),
+    "wo_mdrop": ("Fusion", "No modality dropout (mod_drop = 0)", ["--v6_ablation=full", "--mod_drop=0"]),
+    "wo_speed": ("Branch", "Shape branch only (no speed branch, no mod_drop)", ["--v6_ablation=wo_speed"]),
+    "shape_mean": ("Block 2", "Block 2 = mean over the Rx x Sub tokens", ["--v6_ablation=shape_mean"]),
+    "k2_nobias": ("Block 2", "Block 2 without positional bias (plain attention over the channels)",
+                  ["--v6_ablation=full", "--k2_bias=none"]),
+    "wo_order": ("Block 3", "Block 3 = mean over the moments (no order)", ["--v6_ablation=wo_order"]),
+    "sym_bias": ("Block 3", "Symmetric Block 3 bias b[|i-j|] (no before / after)",
+                 ["--v6_ablation=full", "--k3_bias=sym"]),
+    # window ablations written for SSHAR-ESP (W = 64, T = 1000); Block 3 depth kept at the full value
+    # (6) so that only the windowing changes
+    "no_overlap": ("Window", "SSHAR-ESP: moments without overlap (stride = W = 64, K = 15), Block 3 6 layers",
+                   ["--v6_ablation=full", "--stride=64", "--k3_layers=6"]),
+    "no_win": ("Window", "SSHAR-ESP: one moment = the whole sequence (W = T = 1000, K = 1), Block 3 6 layers",
+               ["--v6_ablation=full", "--window=1000", "--k3_layers=6"]),
+    # UT_HAR only: same input as AMCS-TCN 'minmax' (global train min / max), no normalisation in the model
+    "nonorm": ("Norm", "UT_HAR: input = global train min-max (as AMCS-TCN), no per-sample norm in the model",
+               ["--v6_ablation=full", "--norm=none", "--ut_har_norm=minmax_train"]),
+}
+V6_SETS = {"all": list(V6_VARIANTS)}
+V6_SETS["core"] = V6_SETS["all"]
+
 
 def tables(model):
     """(variants, sets) of the given model."""
@@ -218,6 +249,8 @@ def tables(model):
         return V4_VARIANTS, V4_SETS
     if model == "wiformer_v5":
         return V5_VARIANTS, V5_SETS
+    if model == "wiformer_v6":
+        return V6_VARIANTS, V6_SETS
     return VARIANTS, SETS
 
 DEFAULT_SEED = 42      # = main.SEED; runs with this seed keep the folder name without suffix
@@ -239,7 +272,7 @@ def parse_args():
     p.add_argument("--dataset", type=str, default=None,
                    choices=["ut_har", "xrf55", "sshar_esp", "sshar_asus"])
     p.add_argument("--data_root", type=str, default=None)
-    p.add_argument("--model", type=str, default="wiformer", choices=["wiformer", "wiformer_v4", "wiformer_v5"])
+    p.add_argument("--model", type=str, default="wiformer", choices=["wiformer", "wiformer_v4", "wiformer_v5", "wiformer_v6"])
     p.add_argument("--result_root", type=str, default=None,
                    help="default: results/ablation (wiformer), results/ablation_v4 (wiformer_v4)")
     p.add_argument("--set", type=str, default="core", choices=list(SETS),
@@ -395,13 +428,15 @@ def main():
     args = parse_args()
     if args.result_root is None:
         args.result_root = {"wiformer_v4": "results/ablation_v4",
-                            "wiformer_v5": "results/ablation_v5"}.get(args.model, "results/ablation")
+                            "wiformer_v5": "results/ablation_v5",
+                            "wiformer_v6": "results/ablation_v6"}.get(args.model, "results/ablation")
     if args.split_mode is None:
         args.split_mode = "repeat"
     variants, sets = tables(args.model)
 
     if args.list:
-        groups = ((("v5", V5_VARIANTS),) if args.model == "wiformer_v5" else
+        groups = ((("v6", V6_VARIANTS),) if args.model == "wiformer_v6" else
+                  (("v5", V5_VARIANTS),) if args.model == "wiformer_v5" else
                   (("v4 core (Block 1 views / remove one block)", V4_VARIANTS),) if args.model == "wiformer_v4" else
                   (("core (remove one block at a time)", CORE_VARIANTS),
                    ("design (choices inside blocks)", DESIGN_VARIANTS),

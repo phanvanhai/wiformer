@@ -98,6 +98,7 @@ def parse_args():
             "wiformer",
             "wiformer_v4",
             "wiformer_v5",
+            "wiformer_v6",
         ],
         help="Model name",
     )
@@ -134,7 +135,7 @@ def parse_args():
         type=int,
         default=None,
         help="Early stopping: stop after N epochs without val-acc improvement (0 = off). "
-             "Default: 0 for wiformer / wiformer_v4 / wiformer_v5 (full cosine schedule), 10 for the other models",
+             "Default: 0 for wiformer / wiformer_v4 / wiformer_v5 / wiformer_v6 (full cosine schedule), 10 for the other models",
     )
 
     parser.add_argument(
@@ -278,8 +279,9 @@ def parse_args():
     parser.add_argument(
         "--k3_layers",
         type=int,
-        default=6,
-        help="WiFormer: number of layers in Block 3 (temporal Transformer)",
+        default=None,
+        help="WiFormer: number of layers in Block 3 (temporal Transformer). Default: 6; "
+             "wiformer_v6: max(2, round(K / 5)) from the number of moments K",
     )
 
     parser.add_argument(
@@ -356,6 +358,11 @@ def parse_args():
     parser.add_argument("--v5_ablation", type=str, default="full",
                         choices=["full", "wo_shape", "wo_speed", "shape_mean", "wo_order"],
                         help="WiFormer v5 ablation: wo_shape / wo_speed = one branch only; "
+                             "shape_mean = Block 2 replaced by the mean over Rx x Sub; "
+                             "wo_order = Block 3 replaced by the mean over the moments")
+    parser.add_argument("--v6_ablation", type=str, default="full",
+                        choices=["full", "wo_shape", "wo_speed", "shape_mean", "wo_order"],
+                        help="WiFormer v6 ablation: wo_shape / wo_speed = one branch only; "
                              "shape_mean = Block 2 replaced by the mean over Rx x Sub; "
                              "wo_order = Block 3 replaced by the mean over the moments")
     parser.add_argument("--k3_bias", type=str, default="signed", choices=["signed", "sym"],
@@ -454,7 +461,7 @@ def resolve_class_weights(spec, train_loader, num_classes):
 def get_default_train_cfg(model_name):
     """Per-model defaults for lr / batch size / optimizer."""
     model_name = model_name.lower()
-    if model_name in ("wiformer", "wiformer_v4", "wiformer_v5"):
+    if model_name in ("wiformer", "wiformer_v4", "wiformer_v5", "wiformer_v6"):
         # Adam, lr=1e-3 (as in common WiFi-HAR baselines). Warmup + cosine
         # are kept for the Transformer so the large initial lr stays stable.
         # No early stopping, so the cosine schedule runs to the end
@@ -479,7 +486,7 @@ def get_default_train_cfg(model_name):
 
 def get_default_scheduler_cfg(model_name, epochs=100, warmup_epochs=0):
     model_name = model_name.lower()
-    if model_name in ("wiformer", "wiformer_v4", "wiformer_v5"):
+    if model_name in ("wiformer", "wiformer_v4", "wiformer_v5", "wiformer_v6"):
         return {
             "name": "cosineannealinglr",
             "args": {
@@ -511,6 +518,8 @@ def get_default_scheduler_cfg(model_name, epochs=100, warmup_epochs=0):
 
 def main():
     args = parse_args()
+    if args.k3_layers is None and args.model != "wiformer_v6":
+        args.k3_layers = 6                                    # v6: from K inside the model
     train_defaults = get_default_train_cfg(args.model)
     for key, value in train_defaults.items():
         if getattr(args, key) is None:
@@ -544,7 +553,7 @@ def main():
     dataset_kwargs["split_mode"] = args.split_mode
     if args.dataset == "ut_har" and args.ut_har_norm == "minmax_train":
         dataset_kwargs["norm_type"] = "minmax_train"
-    if args.model in ("wiformer_v4", "wiformer_v5") and args.dataset.startswith("sshar") and args.norm == "sub":
+    if args.model in ("wiformer_v4", "wiformer_v5", "wiformer_v6") and args.dataset.startswith("sshar") and args.norm == "sub":
         # WiFormer v4 normalises every sample itself (mean per (rx, sub), std per rx),
         # which cancels any global z-score -> skip the dataset's mean/std pass.
         dataset_kwargs["normalize"] = False
@@ -660,6 +669,30 @@ def main():
             k3_ff=args.k3_ff,
             dropout=args.dropout,
         )
+    elif args.model == "wiformer_v6":
+        model_kwargs.update(
+            ablation=args.v6_ablation,
+            norm=args.norm,
+            mod_drop=0.5 if args.mod_drop is None else args.mod_drop,
+            fusion=args.fusion,
+            k3_bias=args.k3_bias,
+            k2_bias=args.k2_bias,
+            window_sec=args.window_sec,
+            fs=args.fs,
+            window=args.window,
+            stride=args.stride,
+            d_model=args.d_model,
+            feat=args.feat,
+            k1_conv=args.k1_conv,
+            k1_pool=args.k1_pool,
+            k2_layers=args.k2_layers,
+            k2_heads=args.k2_heads,
+            k2_ff=args.k2_ff,
+            k3_layers=args.k3_layers,
+            k3_heads=args.k3_heads,
+            k3_ff=args.k3_ff,
+            dropout=args.dropout,
+        )
 
     model = get_model(
         model_name=args.model,
@@ -668,6 +701,9 @@ def main():
         dataset=args.dataset,
         **model_kwargs,
     )
+    if args.model == "wiformer_v6":
+        # sizes derived from the input (fs, T) inside the model -> keep them in config.json
+        args.window, args.stride, args.k3_layers = model.window, model.stride, model.k3_layers
     model = model.to(device)
 
     scheduler_cfg = get_default_scheduler_cfg(
