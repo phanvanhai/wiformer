@@ -182,6 +182,9 @@ V5_VARIANTS = {
     # inside the model -> the static level of every channel is kept
     "nonorm": ("Norm", "UT_HAR: input = global train min-max (as AMCS-TCN), no per-sample norm in the model",
                ["--v5_ablation=full", "--norm=none", "--ut_har_norm=minmax_train"]),
+    # Block 2 without any positional bias: content-only attention over the set of channels
+    "k2_nobias": ("Block 2", "Block 2 without positional bias (plain attention over the channels)",
+                  ["--v5_ablation=full", "--k2_bias=none"]),
     # full + per-channel level of each moment in the speed branch (with the per-sample normalisation
     # the level is the slow deviation from the sample mean, e.g. the level change while sitting down)
     "full_level": ("Speed", "full + per-channel level of each moment added to the speed branch (--speed_level)",

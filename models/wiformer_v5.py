@@ -194,6 +194,7 @@ class WiFormerV5(BaseModel):
         fusion="linear",
         k3_bias="signed",
         speed_level=False,
+        k2_bias="rel",
         **kwargs,
     ):
         super().__init__(input_shape=input_shape, num_classes=num_classes)
@@ -242,7 +243,7 @@ class WiFormerV5(BaseModel):
         dur = f"{window / self.fs:.3f} s" if self.fs else "fs unknown"
         print(f"[WiFormerV5] window W={window} ({dur}), stride={stride}, n_win={self.n_win}, "
               f"norm={norm}, mod_drop={mod_drop}, spec_win={spec_win}, fusion={fusion}, k3_bias={k3_bias}, "
-              f"speed_level={speed_level}, ablation={ablation}")
+              f"speed_level={speed_level}, k2_bias={k2_bias}, ablation={ablation}")
 
         k2_ff = k2_ff or 4 * d_model
         k3_ff = k3_ff or 4 * d_model
@@ -253,7 +254,8 @@ class WiFormerV5(BaseModel):
             self.conv = ConvExtractor(d_model, feat, window, k1_conv, k1_pool)
             self.token = nn.Linear(d_model, d_model)
             self.block2 = RxSubAttention(R, S, d_model, k2_heads, k2_layers, k2_ff, dropout,
-                                         activation, norm_first, pool=ablation == "shape_mean")
+                                         activation, norm_first, pool=ablation == "shape_mean",
+                                         bias=k2_bias)
         if ablation != "wo_speed":
             # speed: spectrum averaged over all channels
             self.speed = SpeedBranch(window, d_model, spec_win, n_level=R * S if speed_level else 0)
@@ -391,7 +393,7 @@ class WiFormerV5(BaseModel):
             json.dump({"perm": perm, "n": n, "agreement": agree / max(n, 1), "max_abs_logit_diff": max_diff},
                       fh, indent=4)
         b2 = self.block2
-        if not b2.pool:                                                   # shape_mean: no Block 2 bias
+        if not b2.pool and b2.bias_mode == "rel":                          # shape_mean / k2_bias none: no bias
             with open(os.path.join(save_dir, "block2_bias.json"), "w", encoding="utf-8") as fh:
                 json.dump({"sub_bias[h][|ds|]": b2.sub_bias.tolist(),
                            "cross_bias[h]": b2.cross_bias.tolist(),

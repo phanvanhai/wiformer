@@ -183,19 +183,25 @@ class RxSubAttention(nn.Module):
         CLS        : 3 values / head (CLS->token, token->CLS, CLS->CLS)
     Only same/other-view relations are used -> equivariant to permuting the views.
     pool=True (ablation wo_block2): mean over the R*S tokens.
+    bias="none" (ablation): no positional bias at all -> plain attention over the set of channels
+    (content only, invariant to any permutation of the channels).
     """
 
     def __init__(self, n_view, n_sub, d_model, n_heads, n_layers, dim_ff, dropout,
-                 activation="gelu", norm_first=True, pool=False):
+                 activation="gelu", norm_first=True, pool=False, bias="rel"):
         super().__init__()
         self.pool = pool
+        if bias not in ("rel", "none"):
+            raise ValueError(f"RxSubAttention: bias must be 'rel' or 'none', got '{bias}'")
+        self.bias_mode = bias
         if pool:
             return
         self.n_heads = n_heads
         self.cls_token = nn.Parameter(torch.zeros(1, 1, d_model))
-        self.sub_bias = nn.Parameter(torch.zeros(n_heads, n_sub))
-        self.cross_bias = nn.Parameter(torch.zeros(n_heads))
-        self.cls_bias = nn.Parameter(torch.zeros(n_heads, 3))
+        if bias == "rel":
+            self.sub_bias = nn.Parameter(torch.zeros(n_heads, n_sub))
+            self.cross_bias = nn.Parameter(torch.zeros(n_heads))
+            self.cls_bias = nn.Parameter(torch.zeros(n_heads, 3))
         self.layers = nn.ModuleList([
             BiasEncoderLayer(d_model, n_heads, dim_ff, dropout, activation, norm_first)
             for _ in range(n_layers)
@@ -206,6 +212,8 @@ class RxSubAttention(nn.Module):
         self.register_buffer("same_view", view[:, None] == view[None, :], persistent=False)
 
     def bias(self):
+        if self.bias_mode == "none":
+            return None
         H = self.n_heads
         body = torch.where(
             self.same_view.unsqueeze(0),
