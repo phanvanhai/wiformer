@@ -12,42 +12,23 @@
 # Chạy tiếp phiên sau: thêm Output phiên trước làm Input, đặt PREV_RESULTS (run đã xong được bỏ qua).
 #
 # ---------------------------- CẤU HÌNH MẪU ----------------------------
-# SSHAR-ESP, chéo người 5 fold (mỗi account 1 CASE = fold 0..4):
-#   DATASET = 'sshar_esp'; SPLIT_MODE = 'user'; CASE = 0..4; SEEDS = [42]; EXTRA = ''
-#   VARIANTS = ['full']                                          (~3.3 h)
-#   VARIANTS = ['gate', 'wo_shape']                              (~3.5 h)
-#   VARIANTS = ['wo_mdrop', 'wo_speed', 'shape_mean']            (~9-10 h)
-#   VARIANTS = ['wo_order', 'sym_bias', 'no_overlap', 'no_win']  (~9-10 h)
-#   (tất cả đã chạy xong 5 fold: results/v5/sshar_cross_user)
+# Chọn DATASET ở CELL 1, rồi sửa khối SSHAR_* hoặc UT_* tương ứng (khối kia bị bỏ qua).
+# Hai phiên chạy song song (vd account 1: SSHAR, account 2: UT_HAR) chỉ khác dòng DATASET.
 #
-# UT_HAR (split có sẵn; SPLIT_MODE và CASE bị bỏ qua nhưng vẫn phải có biến):
-#   DATASET = 'ut_har'; VARIANTS = ['full'];   SEEDS = [42, 3407, 1024, 2024, 0]; EXTRA = ''   (xong)
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42, 3407, 1024, 2024, 0]; EXTRA = ''   (xong)
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
-#     EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2'   (class weight của AMCS-TCN)   (xong)
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
-#     EXTRA = '--mod_drop=0'   (không modality dropout)   (xong)
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm_level']; SEEDS = [42]; EXTRA = ''
-#     (nonorm + mức biên độ từng kênh của mỗi khoảnh khắc vào nhánh tốc độ)
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42]; EXTRA = '--epochs=200'
-#     (200 epoch, cosine kéo dài theo; ~1.5 h; RUN_TAG = 'ut_har_v5_nonorm_e200')
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm']; SEEDS = [42];
-#     EXTRA = '--epochs=200 --class_weights=1,1,0.8,1,0.8,1.5,2'; RUN_TAG = 'ut_har_v5_nonorm_e200_cw'
-#     (200 epoch + class weight của AMCS-TCN; ~1.5 h)
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm_level']; SEEDS = [42, 3407, 1024, 2024, 0];
-#     EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2'; RUN_TAG = 'ut_har_v5_nonorm_level_cw'
-#     (mức tín hiệu theo kênh + class weight của AMCS-TCN; seed 42 xong: kém hơn không class weight)
-#   DATASET = 'ut_har'; VARIANTS = ['nonorm_level']; SEEDS = [3407, 1024, 2024, 0]; EXTRA = '';
-#     RUN_TAG = 'ut_har_v5_nonorm_level_seeds'   (4 seed còn lại, không class weight; ~3 h)   (xong)
+# SSHAR-ESP, chéo người (SSHAR_CASE = fold 0..4, mỗi account 1 fold); SSHAR_SEEDS = [42]:
+#   SSHAR_VARIANTS = ['full'] (~3.3 h) | ['gate', 'wo_shape'] | ['wo_mdrop', 'wo_speed', 'shape_mean']
+#   | ['wo_order', 'sym_bias', 'no_overlap', 'no_win']        (tất cả xong 5 fold: results/v5/sshar_cross_user)
+#   SSHAR_VARIANTS = ['full_level']   (fold 0 xong: kém full 18 điểm)
+#   SSHAR_VARIANTS = ['k2_nobias']    (Khối 2 không bias vị trí; fold 0, 1)   <- đang điền sẵn
 #
-# SSHAR-ESP, ablation Khối 2 không có bias vị trí:
-#   DATASET = 'sshar_esp'; CASE = 0 (rồi 1 ở account khác); VARIANTS = ['k2_nobias']; SEEDS = [42];
-#   EXTRA = ''; RUN_TAG = f'sshar_v5_k2_nobias_c{CASE}'   (~3.3 h / fold)   <- đang điền sẵn
-#
-# SSHAR-ESP, thử mức tín hiệu theo kênh trong kiến trúc chính:
-#   DATASET = 'sshar_esp'; CASE = 0 (rồi 1 ở account khác); VARIANTS = ['full_level']; SEEDS = [42];
-#   EXTRA = ''; RUN_TAG = f'sshar_v5_full_level_c{CASE}'   (~3.3 h / fold)
-#   Mỗi seed ~45 phút. RUN_TAG khác nhau cho mỗi thí nghiệm (vd 'ut_har_v5_nonorm_cw').
+# UT_HAR (split có sẵn), ~45 phút / seed:
+#   UT_VARIANTS = ['full']         SEEDS 5 seed                          (xong: z-score theo RX)
+#   UT_VARIANTS = ['nonorm']       SEEDS 5 seed                          (xong: min-max toàn cục)
+#   UT_VARIANTS = ['nonorm_level'] SEEDS 5 seed                          (xong: + mức tín hiệu theo kênh)
+#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--class_weights=1,1,0.8,1,0.8,1.5,2' / '--mod_drop=0'
+#     / '--epochs=200' / '--epochs=200 --class_weights=...'        (xong, seed 42: không cải thiện test)
+#   UT_VARIANTS = ['nonorm'], UT_EXTRA = '--k2_bias=none'               (Khối 2 không bias vị trí)   <- đang điền sẵn
+#   5 seed: UT_SEEDS = [42, 3407, 1024, 2024, 0]
 #
 # ------------------------------ BIẾN THỂ --------------------------------
 # (python ablation.py --model=wiformer_v5 --list; kiến trúc: WiFormer_v5_Architecture.md)
@@ -93,20 +74,34 @@ BRANCH     = 'wiformer_v5'
 MODEL      = 'wiformer_v5'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
-DATASET    = 'sshar_esp'           # sshar_esp | ut_har
-SPLIT_MODE = 'user'                # sshar: user; ut_har: bỏ qua
-CASE       = 0                     # sshar: fold 0..4 (account 1: CASE = 0, account 2: CASE = 1); ut_har: bỏ qua
-VARIANTS   = ['k2_nobias']
-SEEDS      = [42]
-EXTRA      = ''
-RUN_TAG    = f'sshar_v5_k2_nobias_c{CASE}'
+DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
+
+# ----- dùng khi DATASET = 'sshar_esp' (chéo người, mỗi account 1 fold) -----
+SSHAR_CASE     = 0                 # fold 0..4
+SSHAR_VARIANTS = ['k2_nobias']
+SSHAR_SEEDS    = [42]
+SSHAR_EXTRA    = ''
+SSHAR_RUN_TAG  = f'sshar_v5_k2_nobias_c{SSHAR_CASE}'
+
+# ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
+UT_VARIANTS    = ['nonorm']        # full (z-score theo RX) | nonorm (min-max toàn cục, như AMCS-TCN)
+UT_SEEDS       = [42]
+UT_EXTRA       = '--k2_bias=none'
+UT_RUN_TAG     = 'ut_har_v5_nonorm_k2_nobias'
+
 PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
 # -------------------------------------------------------------
 
-# Kiểm tra nhanh để không chạy nhầm dataset
 if DATASET == 'sshar_esp':
+    SPLIT_MODE, CASE = 'user', SSHAR_CASE
+    VARIANTS, SEEDS, EXTRA, RUN_TAG = SSHAR_VARIANTS, SSHAR_SEEDS, SSHAR_EXTRA, SSHAR_RUN_TAG
     assert not any(v.startswith('nonorm') for v in VARIANTS), 'biến thể nonorm* chỉ dùng cho UT_HAR'
     assert '1,1,0.8,1,0.8,1.5,2' not in EXTRA, 'class weight này là của UT_HAR'
+elif DATASET == 'ut_har':
+    SPLIT_MODE, CASE = 'user', 0   # UT_HAR bỏ qua hai biến này
+    VARIANTS, SEEDS, EXTRA, RUN_TAG = UT_VARIANTS, UT_SEEDS, UT_EXTRA, UT_RUN_TAG
+else:
+    raise ValueError(f'DATASET phải là sshar_esp hoặc ut_har, không phải {DATASET!r}')
 print(f'DATASET = {DATASET} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
 
 import os, subprocess, shutil, shlex, time
