@@ -718,9 +718,9 @@ Thời gian là `training_time` của 100 epoch trên Kaggle, trung bình fold 0
 ```
 python ablation.py --model=wiformer_v5 --data_root=<thư mục chỉ chứa room_02> --dataset=sshar_esp \
     --split_mode=user --case_split=<fold 0..4> --variants full gate wo_shape ...
-python summarize_folds.py --root results/v5 --variants full gate wo_shape wo_mdrop wo_speed \
+python summarize_folds.py --root results/v5/sshar_cross_user --variants full gate wo_shape wo_mdrop wo_speed \
     shape_mean wo_order sym_bias no_overlap no_win
 ```
 
-- Phân tích đi/chạy: `results/v5/summary/walk_run_speed.md` (thư mục `results/` không nằm trong git).
+- Phân tích đi/chạy: `results/v5/sshar_cross_user/summary/walk_run_speed.md` (thư mục `results/` không nằm trong git).
 - Hướng dẫn chạy trên Kaggle: [kaggle_cells.txt](kaggle_cells.txt).

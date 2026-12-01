@@ -7,7 +7,7 @@ windows W = 64, stride 32, minus window mean, periodic Hann, log1p|rfft| without
 mean over (rx, sub, window); centroid of (spectrum - min).
 
 Usage
-  python walk_run_spectrum.py --data <sshar_amp_interp folder with room_01/ room_02/> --out results/v5/summary
+  python walk_run_spectrum.py --data <sshar_amp_interp folder with room_01/ room_02/> --out results/v5/sshar_cross_user/summary
 """
 import argparse
 import os
@@ -35,7 +35,7 @@ def centroid(x):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
-    ap.add_argument("--out", default="results/v5/summary")
+    ap.add_argument("--out", default="results/v5/sshar_cross_user/summary")
     args = ap.parse_args()
     rows = []
     for room in ("room_02", "room_01"):

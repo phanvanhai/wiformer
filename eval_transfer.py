@@ -1,7 +1,7 @@
 """
 eval_transfer.py - cross-room evaluation of trained WiFormer v5 runs (no retraining).
 
-The 5 cross-user fold models trained on one room (results/v5/sshar_esp_user_c{f}_<variant>/best_model.pth)
+The 5 cross-user fold models trained on one room (results/v5/sshar_cross_user/sshar_esp_user_c{f}_<variant>/best_model.pth)
 are evaluated on every sample of another room (e.g. room_01). Subjects are grouped per fold:
   A : subjects that do not exist in the training room (new room + new person)   -> main result
   B : subjects of the test or val pair of that fold (new room, person never trained on)
@@ -16,7 +16,7 @@ Outputs
                                          error types, per-subject accuracy
 
 Usage
-  python eval_transfer.py --root results/v5 --variant full --data_root <folder with room_01/> --tag room01
+  python eval_transfer.py --root results/v5/sshar_cross_user --variant full --data_root <folder with room_01/> --tag room01
 """
 
 import argparse
@@ -161,7 +161,7 @@ def error_types(d):
 
 def main():
     p = argparse.ArgumentParser(description="Cross-room evaluation of WiFormer v5 fold models")
-    p.add_argument("--root", default="results/v5", help="folder with sshar_esp_user_c{f}_<variant>/")
+    p.add_argument("--root", default="results/v5/sshar_cross_user", help="folder with sshar_esp_user_c{f}_<variant>/")
     p.add_argument("--variant", default="full")
     p.add_argument("--data_root", required=True, help="folder containing only the target room (e.g. room_01/)")
     p.add_argument("--tag", default="room01", help="name of the output folders / summary")

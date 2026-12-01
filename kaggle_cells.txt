@@ -18,7 +18,7 @@
 #   VARIANTS = ['gate', 'wo_shape']                              (~3.5 h)
 #   VARIANTS = ['wo_mdrop', 'wo_speed', 'shape_mean']            (~9-10 h)
 #   VARIANTS = ['wo_order', 'sym_bias', 'no_overlap', 'no_win']  (~9-10 h)
-#   (tất cả đã chạy xong 5 fold: results/v5)
+#   (tất cả đã chạy xong 5 fold: results/v5/sshar_cross_user)
 #
 # UT_HAR (split có sẵn; SPLIT_MODE và CASE bị bỏ qua nhưng vẫn phải có biến):
 #   DATASET = 'ut_har'; VARIANTS = ['full'];   SEEDS = [42, 3407, 1024, 2024, 0]; EXTRA = ''   (xong)

@@ -296,6 +296,6 @@ Có hai thiết kế đã loại và không đưa vào ablation:
 Chạy:
 ```
 python ablation.py --model=wiformer_v5 --data_root=<thư mục chỉ chứa room_02> --dataset=sshar_esp --split_mode=user --case_split=<fold> --variants wo_mdrop wo_speed shape_mean
-python summarize_folds.py --root results/v5 --variants full gate wo_shape wo_mdrop wo_speed shape_mean
+python summarize_folds.py --root results/v5/sshar_cross_user --variants full gate wo_shape wo_mdrop wo_speed shape_mean
 ```
 Hướng dẫn chạy trên Kaggle: [kaggle_cells.txt](kaggle_cells.txt), với `MODEL = 'wiformer_v5'`.
