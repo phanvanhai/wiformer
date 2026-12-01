@@ -238,6 +238,10 @@ V6_VARIANTS = {
     # UT_HAR only: same input as AMCS-TCN 'minmax' (global train min / max), no normalisation in the model
     "nonorm": ("Norm", "UT_HAR: input = global train min-max (as AMCS-TCN), no per-sample norm in the model",
                ["--v6_ablation=full", "--norm=none", "--ut_har_norm=minmax_train"]),
+    # SSHAR only: same input as AMCS-TCN 'minmax' (global min / max of the train split of the fold), no
+    # per-sample normalisation in the model -> the static level of every channel is kept
+    "minmax": ("Norm", "SSHAR: input = global train min-max (as AMCS-TCN), no per-sample norm in the model",
+               ["--v6_ablation=full", "--norm=none", "--sshar_norm=minmax_train"]),
 }
 V6_SETS = {"all": list(V6_VARIANTS)}
 V6_SETS["core"] = V6_SETS["all"]

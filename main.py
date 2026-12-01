@@ -421,6 +421,11 @@ def parse_args():
                         help="UT_HAR input scaling of the loader: minmax_sample = per-sample min-max "
                              "(default); minmax_train = one global min / max of the TRAIN split applied "
                              "to every split (same input as AMCS-TCN 'minmax')")
+    parser.add_argument("--sshar_norm", type=str, default="zscore", choices=["zscore", "minmax_train"],
+                        help="SSHAR input scaling of the loader: zscore = one global mean / std of the TRAIN "
+                             "split (default); minmax_train = one global min / max of the TRAIN split applied "
+                             "to every split (same input as AMCS-TCN 'minmax'). WiFormer v4-v6 skip the loader "
+                             "scaling unless --norm=none")
 
     parser.add_argument(
             "--case_split",
@@ -552,6 +557,12 @@ def main():
     dataset_kwargs["case_split"] = args.case_split
     dataset_kwargs["split_mode"] = args.split_mode
     if args.dataset == "ut_har" and args.ut_har_norm == "minmax_train":
+        dataset_kwargs["norm_type"] = "minmax_train"
+    if args.dataset.startswith("sshar") and args.sshar_norm == "minmax_train":
+        # global min / max of the TRAIN split of the fold, as AMCS-TCN 'minmax' (keeps the static level);
+        # only meaningful when the model does not normalise every sample itself (WiFormer: --norm=none)
+        if args.model in ("wiformer_v4", "wiformer_v5", "wiformer_v6") and args.norm == "sub":
+            raise ValueError("--sshar_norm=minmax_train needs --norm=none (the per-sample norm would cancel it)")
         dataset_kwargs["norm_type"] = "minmax_train"
     if args.model in ("wiformer_v4", "wiformer_v5", "wiformer_v6") and args.dataset.startswith("sshar") and args.norm == "sub":
         # WiFormer v4 normalises every sample itself (mean per (rx, sub), std per rx),

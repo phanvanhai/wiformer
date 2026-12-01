@@ -26,6 +26,7 @@
 #
 # SSHAR-ESP, chéo người (SSHAR_CASE = fold 0..4): chỉ cần cho biến thể mới, các biến thể dưới đây
 #   đã có ở v5 (giống hệt v6).
+#   SSHAR_VARIANTS = ['minmax']   min-max toàn cục theo train của fold (như AMCS-TCN), 5 fold   <- đang điền sẵn
 #
 # ------------------------------ BIẾN THỂ --------------------------------
 # (python ablation.py --model=wiformer_v6 --list; kiến trúc: WiFormer_v6_Architecture.md)
@@ -40,6 +41,8 @@
 #   no_overlap  CHỈ SSHAR: stride = W (K = 15)     no_win   CHỈ SSHAR: một khoảnh khắc = cả chuỗi (K = 1)
 #   nonorm      CHỈ UT_HAR: đầu vào = min-max toàn cục theo train (giống AMCS-TCN), mô hình không
 #               chuẩn hoá theo mẫu (giữ mức biên độ)
+#   minmax      CHỈ SSHAR: như nonorm nhưng cho SSHAR (min / max của tập train của fold,
+#               --norm=none --sshar_norm=minmax_train)
 #
 # ------------------------------- EXTRA ----------------------------------
 # Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
@@ -67,14 +70,14 @@ BRANCH     = 'wiformer_v6'
 MODEL      = 'wiformer_v6'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
-DATASET = 'ut_har'                 # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
+DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
 
 # ----- dùng khi DATASET = 'sshar_esp' (chéo người, mỗi account 1 fold) -----
 SSHAR_CASE     = 0                 # fold 0..4
-SSHAR_VARIANTS = ['full']
+SSHAR_VARIANTS = ['minmax']
 SSHAR_SEEDS    = [42]
 SSHAR_EXTRA    = ''
-SSHAR_RUN_TAG  = f'sshar_v6_full_c{SSHAR_CASE}'
+SSHAR_RUN_TAG  = f'sshar_v6_minmax_c{SSHAR_CASE}'
 
 # ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
 UT_VARIANTS    = ['nonorm']        # nonorm (min-max toàn cục, như AMCS-TCN) | full (z-score theo RX)
@@ -93,6 +96,7 @@ if DATASET == 'sshar_esp':
 elif DATASET == 'ut_har':
     SPLIT_MODE, CASE = 'user', 0   # UT_HAR bỏ qua hai biến này
     VARIANTS, SEEDS, EXTRA, RUN_TAG = UT_VARIANTS, UT_SEEDS, UT_EXTRA, UT_RUN_TAG
+    assert 'minmax' not in VARIANTS, "biến thể minmax chỉ dùng cho SSHAR (UT_HAR: dùng 'nonorm')"
 else:
     raise ValueError(f'DATASET phải là sshar_esp hoặc ut_har, không phải {DATASET!r}')
 print(f'DATASET = {DATASET} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')

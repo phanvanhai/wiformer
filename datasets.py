@@ -428,6 +428,8 @@ class _SSHARDatasetBase(Dataset):
         std=None,
         target_time=None,
         rooms=None,
+        data_min=None,
+        data_max=None,
         subjects=None,
         rx_list=None,
         intel_shape=False,
@@ -445,6 +447,8 @@ class _SSHARDatasetBase(Dataset):
         self.norm_type = norm_type
         self.mean = mean
         self.std = std
+        self.data_min = data_min                      # norm_type="minmax_train": train min / max
+        self.data_max = data_max
         self.target_time = target_time
         self.intel_shape = intel_shape
         self.allowed_labels = tuple(DEFAULT_SELECTED_LABELS) if allowed_labels is None else tuple(allowed_labels)
@@ -698,6 +702,11 @@ class _SSHARDatasetBase(Dataset):
                 ) / (
                     xmax - xmin + 1e-8
                 )
+            elif self.norm_type == "minmax_train":
+                # one global min / max over the TRAIN split of the fold (as AMCS-TCN 'minmax')
+                if self.data_min is None or self.data_max is None:
+                    raise ValueError("data_min / data_max (train split) required for minmax_train")
+                x = (x - self.data_min) / (self.data_max - self.data_min)
             else:
                 raise ValueError(
                     f"Unknown norm_type {self.norm_type}"
@@ -731,6 +740,8 @@ class SSHAR_ESP_Dataset(_SSHARDatasetBase):
         std=None,
         target_time=None,
         rooms=None,
+        data_min=None,
+        data_max=None,
         subjects=None,
         rx_list=None,
         intel_shape=False,
@@ -750,6 +761,8 @@ class SSHAR_ESP_Dataset(_SSHARDatasetBase):
             std=std,
             target_time=target_time,
             rooms=rooms,
+            data_min=data_min,
+            data_max=data_max,
             subjects=subjects,
             rx_list=rx_list,
             intel_shape=intel_shape,
@@ -774,6 +787,8 @@ class SSHAR_ASUS_Dataset(_SSHARDatasetBase):
         std=None,
         target_time=None,
         rooms=None,
+        data_min=None,
+        data_max=None,
         subjects=None,
         rx_list=None,
         intel_shape=False,
@@ -793,6 +808,8 @@ class SSHAR_ASUS_Dataset(_SSHARDatasetBase):
             std=std,
             target_time=target_time,
             rooms=rooms,
+            data_min=data_min,
+            data_max=data_max,
             subjects=subjects,
             rx_list=rx_list,
             intel_shape=intel_shape,
@@ -833,6 +850,17 @@ def compute_sshar_mean_std(dataset):
     print(f"SSHAR train mean / std = {mean:.6f} / {std:.6f}")
 
     return mean, std
+
+
+def compute_sshar_min_max(dataset):
+    """Global min / max of an SSHAR dataset built with normalize=False (TRAIN split of the fold)."""
+    data_min, data_max = np.inf, -np.inf
+    for x, _ in dataset:
+        x = x.numpy()
+        data_min = min(data_min, float(x.min()))
+        data_max = max(data_max, float(x.max()))
+    print(f"SSHAR minmax_train: min / max of the train split = {data_min:.6f} / {data_max:.6f}")
+    return data_min, data_max
 
 
 # ============================================================
@@ -1183,10 +1211,13 @@ def load_dataset(
             allowed_labels=allowed_labels,
         )
 
-        mean = std = None
+        mean = std = data_min = data_max = None
         if normalize and norm_type == "zscore":
             # mean/std from the TRAIN split only
             mean, std = compute_sshar_mean_std(cls(split="train", normalize=False, **common))
+        if normalize and norm_type == "minmax_train":
+            # one global min / max over the TRAIN split only (as AMCS-TCN 'minmax')
+            data_min, data_max = compute_sshar_min_max(cls(split="train", normalize=False, **common))
 
         def make(split):
             return cls(
@@ -1195,6 +1226,8 @@ def load_dataset(
                 norm_type=norm_type,
                 mean=mean,
                 std=std,
+                data_min=data_min,
+                data_max=data_max,
                 **common,
             )
 
