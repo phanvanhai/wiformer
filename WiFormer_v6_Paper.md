@@ -1,6 +1,6 @@
 # WiFormer v6: nhận dạng hoạt động bằng CSI WiFi như một chuỗi khoảnh khắc, mỗi khoảnh khắc có hình dạng và tốc độ
 
-*Bản thảo nội bộ, cập nhật 2026-12-01. Quy ước: ô **[chờ]** là kết quả chưa có; câu đánh dấu *(dự kiến)* là nhận xét viết theo kết quả kỳ vọng, phải kiểm tra lại khi có số.*
+*Bản thảo nội bộ, cập nhật 2026-12-02. Quy ước: ô **[chờ]** là kết quả chưa có; câu đánh dấu *(dự kiến)* là nhận xét viết theo kết quả kỳ vọng, phải kiểm tra lại khi có số.*
 
 *Trên SSHAR-ESP (3 RX × 1 anten), v6 trùng hoàn toàn với v5 (cùng khởi tạo, cùng đầu ra ở mọi biến thể), nên mọi kết quả SSHAR của v5 được dùng lại. Trên UT-HAR, v6 khác v5 ở cách đọc dữ liệu (1 RX × 3 anten, gộp anten) và số lớp Khối 3 (suy ra từ K).*
 
@@ -19,7 +19,7 @@ Hai mô tả được gộp tuyến tính theo từng khoảnh khắc, có modal
 - **SSHAR-ESP, chéo người 5 fold** (10 người, 3 RX ESP32, 7 lớp): **92.90 ± 1.78 %** accuracy 6 hành động, 93.81 % macro-F1 7 lớp; hơn AMCS-TCN 19.1 điểm khi cùng chuẩn hóa.
 - **Chuyển phòng** (train `room_02`, test `room_01`, không train lại): 83.2 % với người và phòng đều mới, so với 63.0 % của AMCS-TCN.
 - **UT-HAR** (benchmark công khai, cùng protocol với AMCS-TCN, 5 seed): WiFormer **97.60 ± 0.28 %** (macro-F1 96.49) so với 97.36 ± 0.34 % (macro-F1 95.88) của AMCS-TCN — ngang nhau, với ít hơn 1/3 tham số.
-- **Chuẩn hóa:** khi đánh giá chéo người, chuẩn hóa theo mẫu (z-score theo RX) tốt hơn min-max toàn cục ở cả hai kiến trúc: mức biên độ tĩnh là "dấu vân tay" của người và vị trí, giúp khi chia ngẫu nhiên nhưng hại khi gặp người mới.
+- **Chuẩn hóa:** khi đánh giá chéo người, chuẩn hóa theo mẫu (z-score theo RX) tốt hơn min-max toàn cục ở cả hai kiến trúc (WiFormer +3.9, AMCS-TCN +21.2 điểm): mức biên độ tĩnh là "dấu vân tay" của người và vị trí, giúp khi chia ngẫu nhiên nhưng hại khi gặp người mới. WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn.
 - **Ablation** (chéo người): mọi thành phần đều có đóng góp có ý nghĩa thống kê; thứ tự giữa các khoảnh khắc và việc chia khoảnh khắc quan trọng nhất (6–8 điểm).
 
 ---
@@ -297,13 +297,23 @@ Hai cách chuẩn hóa được thử trên **cả hai** kiến trúc, để bi�
 | Mô hình | Min-max toàn cục (giữ mức biên độ tĩnh) | Z-score theo RX (bỏ mức biên độ tĩnh) |
 |---|---|---|
 | AMCS-TCN | 52.67 ± 5.52 | 73.83 ± 5.49 |
-| WiFormer v6 | [chờ] | **92.90 ± 1.78** |
+| WiFormer v6 | 89.02 ± 5.22 | **92.90 ± 1.78** |
 
 Thêm: AMCS-TCN với z-score theo từng (RX, subcarrier): 70.27 ± 2.34.
 
+WiFormer theo fold (F0 – F4):
+
+| Chuẩn hóa | F0 | F1 | F2 | F3 | F4 | Macro-F1 7 lớp |
+|---|---|---|---|---|---|---|
+| Min-max toàn cục | 80.31 | 89.17 | 91.88 | 93.96 | 89.79 | 90.53 ± 4.26 |
+| Z-score theo RX | 91.67 | 91.15 | 92.81 | 93.12 | 95.73 | 93.79 ± 1.59 |
+
 **Nhận xét:**
 - **Với AMCS-TCN, z-score theo mẫu hơn min-max 21.2 điểm.** Min-max giữ mức biên độ tuyệt đối của từng kênh — "dấu vân tay" của người và vị trí — nên không tổng quát sang người mới.
-- *(dự kiến)* **WiFormer cũng giảm mạnh với min-max**, nên ưu thế của chuẩn hóa theo mẫu là thuộc tính của giao thức chéo người, không phải của riêng một kiến trúc.
+- **Với WiFormer, z-score cũng tốt hơn, nhưng mức chênh nhỏ hơn nhiều: 3.9 điểm** (92.90 so với 89.02; 322 mẫu hành động chỉ z-score đúng, 136 chỉ min-max đúng, McNemar p ≈ 2e-18). Ưu thế của chuẩn hóa theo mẫu vì vậy là thuộc tính của giao thức chéo người, đúng ở cả hai kiến trúc; đồng thời WiFormer ít phụ thuộc vào cách chuẩn hóa hơn AMCS-TCN (−3.9 so với −21.2 điểm).
+- **Min-max làm kết quả kém ổn định giữa các người:** độ lệch chuẩn giữa các fold tăng từ 1.78 lên 5.22. Mức giảm tập trung ở fold 0 (−11.4) và fold 4 (−5.9), còn fold 1–3 gần như không đổi: mức biên độ tĩnh chỉ hại khi người test khác xa người train.
+- Recall giảm ở các hành động tại chỗ (ngồi 91.6 → 86.2, đứng 95.1 → 87.4, ngã 97.6 → 92.8) và ở lớp đi (98.2 → 93.8); lớp chạy gần như không đổi (76.1 → 77.1).
+- Một lý do WiFormer ít bị ảnh hưởng: nhánh tốc độ trừ trung bình của từng khoảnh khắc trước khi tính phổ, nên không thấy mức biên độ tĩnh; với min-max, chỉ nhánh tốc độ vẫn đạt trung bình 88.8 % (7 lớp).
 - Bằng chứng bổ sung: thêm trực tiếp mức biên độ của từng kênh vào WiFormer (biến thể `full_level`, fold 0) làm accuracy giảm từ 91.67 xuống 73.75.
 - Chia **một** độ lệch chuẩn cho mỗi RX tốt hơn chia riêng từng subcarrier (+3.6 điểm với AMCS-TCN, p ≈ 5e-7): độ mạnh tương đối giữa các subcarrier có ích.
 - **Đối chiếu với UT-HAR:** trên split ngẫu nhiên, chính mức biên độ tĩnh lại là thông tin mạnh nhất (mục 5.2). Hai giao thức cho kết luận ngược nhau về chuẩn hóa; vì vậy chúng tôi dùng min-max cho UT-HAR (để cùng protocol với baseline) và z-score theo RX cho mọi thí nghiệm chéo người, kể cả ablation.
@@ -347,10 +357,10 @@ Mọi biến thể đủ 5 fold (4800 mẫu hành động). Δ: chênh lệch ac
 | Cách đọc UT-HAR | Khối 2 | Khối 3 | Accuracy | Macro-F1 |
 |---|---|---|---|---|
 | 3 anten = 3 góc nhìn (không gộp anten) | 90 token | 6 lớp | 95.16 ± 0.62 | 92.86 |
-| 3 anten = 3 góc nhìn (không gộp anten) | 90 token | 3 lớp | [chờ] | [chờ] |
+| 3 anten = 3 góc nhìn (không gộp anten) | 90 token | 3 lớp | 95.04 ± 0.77 | 92.53 |
 | **1 RX × 3 anten, gộp anten (v6)** | 30 token | 3 lớp | **97.52 ± 0.68** | **96.28** |
 
-Hai dòng có số đều không dùng class weight. Thử nghiệm 1 seed cho thấy đổi Khối 3 từ 6 xuống 3 lớp không làm thay đổi kết quả (95.0–95.2 so với 95.6), nên *(dự kiến)* dòng giữa xấp xỉ dòng đầu và mức tăng khoảng 2.4 điểm đến từ việc gộp anten.
+Cả ba dòng đều không dùng class weight. Đổi Khối 3 từ 6 xuống 3 lớp gần như không đổi kết quả (95.16 → 95.04), nên mức tăng **2.5 điểm** (95.04 → 97.52, macro-F1 +3.8) đến từ việc gộp anten. Lợi ích nằm ở các tư thế tĩnh: recall trung bình nằm 89.0 → 94.6, ngồi 83.0 → 91.4, đứng 87.2 → 93.2.
 
 **Nhận xét:**
 
@@ -488,7 +498,7 @@ Mô hình của 5 fold chạy trên toàn bộ `room_01` (RX đặt ở vị tr�
 WiFormer v6 mô hình hóa một hoạt động như một chuỗi khoảnh khắc ngắn. Trong mỗi khoảnh khắc, mô hình tách thông tin riêng của từng kênh (hình dạng: Conv trên từng kênh, gộp anten của cùng RX, attention có chọn lọc trên các kênh) khỏi thông tin chung của mọi kênh (tốc độ: phổ biên độ ngắn hạn trung bình). Hai nguồn được gộp tuyến tính với modality dropout, rồi đọc theo thứ tự bằng Transformer thời gian với bias có dấu. Kích thước được suy ra từ tần số lấy mẫu và độ dài chuỗi.
 
 - **Trên benchmark công khai UT-HAR**, cùng protocol với AMCS-TCN, WiFormer v6 đạt **97.60 %**, ngang AMCS-TCN (97.36 %) với ít hơn 1/3 tham số; cách đọc dữ liệu đúng phần cứng (góc nhìn là RX) là yếu tố quyết định.
-- **Trên dữ liệu tự thu SSHAR-ESP, chéo người 5 fold**, WiFormer đạt **92.90 %** accuracy 6 hành động, hơn AMCS-TCN 19.1 điểm khi cùng chuẩn hóa. Chuẩn hóa theo mẫu là cần thiết cho tổng quát hóa sang người mới ở cả hai kiến trúc.
+- **Trên dữ liệu tự thu SSHAR-ESP, chéo người 5 fold**, WiFormer đạt **92.90 %** accuracy 6 hành động, hơn AMCS-TCN 19.1 điểm khi cùng chuẩn hóa. Chuẩn hóa theo mẫu tốt hơn min-max toàn cục ở cả hai kiến trúc; với min-max, WiFormer vẫn đạt 89.0 %, còn AMCS-TCN chỉ 52.7 %.
 - **Ablation** cho thấy mọi thành phần đều có đóng góp, và mỗi thành phần sửa đúng nhóm lỗi nó nhắm tới: cấu trúc thời gian cho ngồi ↔ đứng, gộp kênh có chọn lọc cho ngã ↔ ngồi, nhánh tốc độ cho đi ↔ chạy.
 - **Khi đổi phòng** không train lại, WiFormer đạt 83.2 % với người và phòng đều mới, hơn AMCS-TCN khoảng 20 điểm.
 
