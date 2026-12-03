@@ -292,16 +292,19 @@ Bài gốc của AMCS-TCN báo 98.72 % trên dataset riêng 10 lớp, chia ngẫ
 - Với đầu vào min-max, nhánh hình dạng một mình đạt 97.5 %, nhánh tốc độ một mình khoảng 68.8 %: trên split ngẫu nhiên, mức biên độ của từng kênh (giữ lại bởi min-max) gần như đủ để phân loại.
 - Điểm quan trọng là **cách đọc dữ liệu đúng phần cứng**: coi 3 anten của một RX là 3 góc nhìn (như v5) chỉ đạt 95.16 ± 0.62 (mục 5.4, nhóm E).
 
-### 5.3 Chuẩn hóa: min-max toàn cục hay z-score theo mẫu? (SSHAR-ESP, chéo người)
+### 5.3 Chuẩn hóa: min-max toàn cục hay z-score theo mẫu?
 
-Hai cách chuẩn hóa được thử trên **cả hai** kiến trúc, để biết kết luận thuộc về giao thức hay về riêng một mô hình. Accuracy 6 hành động, 5 fold:
+Hai cách chuẩn hóa được thử trên **cả hai** kiến trúc và **cả hai** giao thức (chéo người và chia ngẫu nhiên), để biết kết luận thuộc về giao thức hay về riêng một mô hình. Z-score: trừ trung bình theo thời gian của từng kênh, chia một độ lệch chuẩn cho mỗi luồng (mẫu, RX, anten); trên SSHAR-ESP luồng chính là RX, trên UT-HAR là từng anten. Cả hai mô hình dùng cùng định nghĩa này.
 
-| Mô hình | Min-max toàn cục (giữ mức biên độ tĩnh) | Z-score theo RX (bỏ mức biên độ tĩnh) |
-|---|---|---|
-| AMCS-TCN | 52.67 ± 5.52 | 73.83 ± 5.49 |
-| WiFormer v6 | 89.02 ± 5.22 | **92.90 ± 1.78** |
+| Mô hình | Chuẩn hóa | SSHAR-ESP chéo người: 6 hành động | SSHAR-ESP: Macro-F1 7 lớp | UT-HAR: Accuracy | UT-HAR: Macro-F1 |
+|---|---|---|---|---|---|
+| AMCS-TCN | Min-max toàn cục (giữ mức biên độ tĩnh) | 52.67 ± 5.52 | 55.13 ± 7.34 | 97.36 ± 0.34 | 95.88 ± 0.41 |
+| AMCS-TCN | Z-score theo (luồng, subcarrier) | 70.27 ± 2.34 | 74.12 ± 2.15 | – | – |
+| AMCS-TCN | Z-score theo luồng (bỏ mức biên độ tĩnh) | 73.83 ± 5.49 | 77.23 ± 4.93 | 73.60 ± 0.85 | 64.57 ± 1.00 |
+| WiFormer v6 | Min-max toàn cục | 89.02 ± 5.22 | 90.53 ± 4.26 | **97.60 ± 0.28** | **96.49 ± 0.50** |
+| WiFormer v6 | Z-score theo luồng | **92.90 ± 1.78** | **93.79 ± 1.59** | 89.20 ± 0.75 | 84.34 ± 1.26 |
 
-Thêm: AMCS-TCN với z-score theo từng (RX, subcarrier): 70.27 ± 2.34.
+SSHAR-ESP: 5 fold, không class weight. UT-HAR: 5 seed, mọi ô dùng class weight `[1, 1, 0.8, 1, 0.8, 1.5, 2]`.
 
 WiFormer theo fold (F0 – F4):
 
@@ -318,7 +321,7 @@ WiFormer theo fold (F0 – F4):
 - Một lý do WiFormer ít bị ảnh hưởng: nhánh tốc độ trừ trung bình của từng khoảnh khắc trước khi tính phổ, nên không thấy mức biên độ tĩnh; với min-max, chỉ nhánh tốc độ vẫn đạt trung bình 88.8 % (7 lớp).
 - Bằng chứng bổ sung: thêm trực tiếp mức biên độ của từng kênh vào WiFormer (biến thể `full_level`, fold 0) làm accuracy giảm từ 91.67 xuống 73.75.
 - Chia **một** độ lệch chuẩn cho mỗi luồng RX–anten tốt hơn chia riêng từng subcarrier (+3.6 điểm với AMCS-TCN, p ≈ 5e-7): độ mạnh tương đối giữa các subcarrier có ích.
-- **Đối chiếu với UT-HAR:** trên split ngẫu nhiên, chính mức biên độ tĩnh lại là thông tin mạnh nhất (mục 5.2). Hai giao thức cho kết luận ngược nhau về chuẩn hóa; vì vậy chúng tôi dùng min-max cho UT-HAR (để cùng protocol với baseline) và z-score theo RX cho mọi thí nghiệm chéo người, kể cả ablation.
+- **Đối chiếu với UT-HAR:** trên split ngẫu nhiên, chính mức biên độ tĩnh lại là thông tin mạnh nhất: bỏ nó (z-score) làm AMCS-TCN giảm 23.8 điểm và WiFormer giảm 8.4 điểm. Khi người test đã có trong tập train, mức biên độ tĩnh là lối tắt nhận người và vị trí. Mức giảm của WiFormer vẫn nhỏ hơn gần 3 lần, và với z-score WiFormer hơn AMCS-TCN 15.6 điểm (macro-F1 +19.8). Hai giao thức cho kết luận ngược nhau về chuẩn hóa; vì vậy chúng tôi dùng min-max cho UT-HAR (để cùng protocol với baseline) và z-score theo RX cho mọi thí nghiệm chéo người, kể cả ablation.
 
 ### 5.4 Ablation
 
@@ -532,7 +535,7 @@ UT-HAR: WiFormer v6 314,403 tham số, khoảng 40 phút / seed; AMCS-TCN 486,53
 ## Phụ lục B. Tái lập
 
 - Code: [models/wiformer_v6.py](models/wiformer_v6.py), nhánh `wiformer_v6`. Mô tả kỹ thuật và hình: [WiFormer_v6_Architecture.md](WiFormer_v6_Architecture.md).
-- Trên SSHAR-ESP, v6 cho khởi tạo và đầu ra trùng với v5 ở mọi biến thể; kết quả SSHAR nằm trong `results/v5/sshar_cross_user`.
+- Trên SSHAR-ESP, v6 cho khởi tạo và đầu ra trùng với v5 ở mọi biến thể; các run SSHAR z-score được chép từ `results/v5/sshar_cross_user` sang `results/v6/sshar_cross_user/zscore`.
 - Lệnh chạy:
 
 ```
@@ -548,8 +551,15 @@ python ablation.py --model=wiformer_v6 --data_root=<UT_HAR> --dataset=ut_har --v
 # SSHAR-ESP, chéo người, đầu vào min-max toàn cục (phân tích chuẩn hóa, mục 5.3)
 python ablation.py --model=wiformer_v6 --data_root=<thư mục chỉ chứa room_02> --dataset=sshar_esp \
     --split_mode=user --case_split=<fold 0..4> --variants minmax
+# UT-HAR, z-score theo luồng (phân tích chuẩn hóa, mục 5.3)
+python ablation.py --model=wiformer_v6 --data_root=<UT_HAR> --dataset=ut_har --variants full \
+    --seeds 42 3407 1024 2024 0 --extra --class_weights=1,1,0.8,1,0.8,1.5,2
 ```
 
 - Hướng dẫn chạy trên Kaggle: [kaggle_cells.txt](kaggle_cells.txt). SSHAR chạy một danh sách fold trong một phiên (`SSHAR_CASES`, tối đa 3 fold).
-- Kết quả v6: `results/v6/` (UT-HAR 5 seed, nhóm E, SSHAR min-max 5 fold); kết quả SSHAR z-score: `results/v5/sshar_cross_user`. Thư mục `results/` không nằm trong git.
+- Kết quả: `results/v6/`, bảng ánh xạ thư mục → mục bài báo trong `results/v6/README.md`:
+  - `ut_har/`: `minmax_cw_5seeds` (chính), `minmax_nocw_5seeds`, `zscore_cw_5seeds`, `groupE_3views_k3l6_5seeds`, `groupE_3views_k3l3_5seeds`;
+  - `sshar_cross_user/`: `zscore` (full + ablation, chuyển phòng trong `*_full/transfer_room01`), `minmax`, `extra` (`full_level`, `k2_nobias`), `summary`.
+  
+  Thư mục `results/` không nằm trong git.
 - Hình 1–5 và các script vẽ nằm trong `doc/` (không nằm trong git): `doc/src/draw_v6_paper_figs.py` (Hình 1–2), `doc/src/draw_v6_block_figs.py` (Hình 3–5), `doc/src/compute_speed_spectra.py` (dữ liệu phổ cho Hình 4).
