@@ -98,7 +98,7 @@ python doc/src/compute_speed_spectra.py <thư mục chứa room_02>   # phổ th
 
 | Bước | Phép tính | Kích thước |
 |---|---|---|
-| Chuẩn hóa (`norm=sub`, mặc định) | trừ trung bình theo thời gian của mỗi (RX, anten, subcarrier); chia một std cho mỗi (mẫu, RX) | (B, R·A, S, T) |
+| Chuẩn hóa (`norm=sub`, mặc định) | trừ trung bình theo thời gian của mỗi (RX, anten, subcarrier); chia một std cho mỗi (mẫu, RX, anten), trước khi gộp anten (A = 1 như SSHAR-ESP: một std cho mỗi (mẫu, RX)) | (B, R·A, S, T) |
 | Chuẩn hóa (`norm=none`) | giữ nguyên đầu vào của loader: min-max toàn cục theo tập train, giống AMCS-TCN (UT-HAR: `--ut_har_norm=minmax_train`; SSHAR: `--sshar_norm=minmax_train`, min/max của tập train của fold) | (B, R·A, S, T) |
 | Cắt khoảnh khắc | `unfold(W, W/2)` | (B, R·A, S, K, W) |
 | Khối 1 | Conv1d ×3 (BN, GELU) → flat4 → Linear → Linear(D, D), cho mỗi (RX, anten, subcarrier, khoảnh khắc) | (B, R, A, K, S, D) |

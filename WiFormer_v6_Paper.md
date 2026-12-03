@@ -93,9 +93,9 @@ CSI (R·A·S, T)
 
 Với mỗi mẫu, mô hình:
 1. trừ trung bình theo thời gian của từng kênh (r, a, s), bỏ mức tĩnh của kênh — phần này phụ thuộc môi trường, vị trí và người, không mang thông tin chuyển động;
-2. chia cho **một** độ lệch chuẩn chung cho mỗi (mẫu, RX).
+2. chia cho **một** độ lệch chuẩn chung cho mỗi luồng (mẫu, RX, anten), tính trên mọi subcarrier và thời điểm.
 
-Bước 2 cân bằng giữa các RX nhưng giữ độ mạnh tương đối giữa các subcarrier và giữa các anten của cùng RX, vì kênh nào dao động mạnh hơn thì đó là kênh nhạy hơn. Chuẩn hóa nằm trong mô hình và chỉ dùng thống kê của chính mẫu. Mục 5.3 so sánh cách này với min-max toàn cục.
+Bước 2 cân bằng giữa các luồng RX–anten (mỗi anten có độ lợi và mức nhiễu riêng; chuẩn hóa diễn ra trước khi gộp anten) nhưng giữ độ mạnh tương đối giữa các subcarrier, vì subcarrier nào dao động mạnh hơn thì đó là subcarrier nhạy hơn. Khi mỗi RX có một anten (SSHAR-ESP), đây là một độ lệch chuẩn cho mỗi (mẫu, RX). Chuẩn hóa nằm trong mô hình và chỉ dùng thống kê của chính mẫu. Mục 5.3 so sánh cách này với min-max toàn cục.
 
 Trên UT-HAR, để cùng protocol với AMCS-TCN, mô hình nhận đầu vào min-max toàn cục theo tập train và **bỏ** bước chuẩn hóa theo mẫu (biến thể `nonorm`).
 
@@ -317,7 +317,7 @@ WiFormer theo fold (F0 – F4):
 - Recall giảm ở các hành động tại chỗ (ngồi 91.6 → 86.2, đứng 95.1 → 87.4, ngã 97.6 → 92.8) và ở lớp đi (98.2 → 93.8); lớp chạy gần như không đổi (76.1 → 77.1).
 - Một lý do WiFormer ít bị ảnh hưởng: nhánh tốc độ trừ trung bình của từng khoảnh khắc trước khi tính phổ, nên không thấy mức biên độ tĩnh; với min-max, chỉ nhánh tốc độ vẫn đạt trung bình 88.8 % (7 lớp).
 - Bằng chứng bổ sung: thêm trực tiếp mức biên độ của từng kênh vào WiFormer (biến thể `full_level`, fold 0) làm accuracy giảm từ 91.67 xuống 73.75.
-- Chia **một** độ lệch chuẩn cho mỗi RX tốt hơn chia riêng từng subcarrier (+3.6 điểm với AMCS-TCN, p ≈ 5e-7): độ mạnh tương đối giữa các subcarrier có ích.
+- Chia **một** độ lệch chuẩn cho mỗi luồng RX–anten tốt hơn chia riêng từng subcarrier (+3.6 điểm với AMCS-TCN, p ≈ 5e-7): độ mạnh tương đối giữa các subcarrier có ích.
 - **Đối chiếu với UT-HAR:** trên split ngẫu nhiên, chính mức biên độ tĩnh lại là thông tin mạnh nhất (mục 5.2). Hai giao thức cho kết luận ngược nhau về chuẩn hóa; vì vậy chúng tôi dùng min-max cho UT-HAR (để cùng protocol với baseline) và z-score theo RX cho mọi thí nghiệm chéo người, kể cả ablation.
 
 ### 5.4 Ablation

@@ -34,7 +34,7 @@ Channel order is (rx, antenna, sub) row-major; every antenna is used.
 
 Pipeline (R = rx, A = antennas per RX, S = subcarriers, K = n_win, W = window, D = d_model)
 --------
-preprocess : norm="sub"  -> x - mean_t per (rx, ant, sub), / std per (sample, rx)
+preprocess : norm="sub"  -> x - mean_t per (rx, ant, sub), / std per (sample, rx, ant)
              norm="none" -> input as given by the loader (UT_HAR + --ut_har_norm=minmax_train:
                             global train min-max, as AMCS-TCN)              (B, R*A, S, T)
 windows    : (B, R*A, S, K, W)
@@ -530,7 +530,9 @@ class WiFormerV6(BaseModel):
         x = x.reshape(B, R, A, S, T)
         if self.norm == "sub":
             x = x - x.mean(dim=-1, keepdim=True)                          # static level per (rx, ant, sub)
-            std = x.flatten(2).std(dim=-1).view(B, R, 1, 1, 1) + 1e-6     # one std per (sample, rx)
+            # one std per (sample, rx, ant): every antenna has its own gain / noise, normalised before the
+            # antenna merge (identical to one std per (sample, rx) when A = 1, e.g. SSHAR-ESP)
+            std = x.flatten(3).std(dim=-1).view(B, R, A, 1, 1) + 1e-6
             x = x / std
         return x.reshape(B, R * A, S, T)
 
