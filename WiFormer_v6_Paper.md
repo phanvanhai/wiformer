@@ -60,7 +60,7 @@ Thêm vào đó, **cách chuẩn hóa và cách chia dữ liệu quyết định
 
 ## 3. Phương pháp
 
-**Hình 1** (sơ đồ luồng nhận dạng): [doc/wiformer_v6_flowchart.svg](doc/wiformer_v6_flowchart.svg). **Hình 2** (kiến trúc mạng, kèm phóng to Khối 2 và Khối 3): [doc/wiformer_v6_network.svg](doc/wiformer_v6_network.svg). **Hình 3** (chi tiết Khối 2): [doc/wiformer_v6_block2.svg](doc/wiformer_v6_block2.svg). **Hình 4** (chi tiết Khối 3 và phân loại, kèm bias học được ở fold 0): [doc/wiformer_v6_block3.svg](doc/wiformer_v6_block3.svg). Hình tổng quan dạng sơ đồ: [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg). Chi tiết từng khối: [nhánh hình dạng](doc/wiformer_v6_shape_branch.svg), [nhánh tốc độ](doc/wiformer_v6_speed_branch.svg), [gộp, Khối 3 và phân loại](doc/wiformer_v6_fusion_block3.svg).
+**Hình 1** (sơ đồ luồng nhận dạng): [doc/wiformer_v6_flowchart.svg](doc/wiformer_v6_flowchart.svg). **Hình 2** (kiến trúc mạng, kèm phóng to Khối 2 và Khối 3): [doc/wiformer_v6_network.svg](doc/wiformer_v6_network.svg). **Hình 3** (chi tiết Khối 2): [doc/wiformer_v6_block2.svg](doc/wiformer_v6_block2.svg). **Hình 4** (chi tiết nhánh tốc độ, kèm phổ trung bình theo lớp trên room_02): [doc/wiformer_v6_speed_detail.svg](doc/wiformer_v6_speed_detail.svg). **Hình 5** (chi tiết Khối 3 và phân loại, kèm bias học được ở fold 0): [doc/wiformer_v6_block3.svg](doc/wiformer_v6_block3.svg). Hình tổng quan dạng sơ đồ: [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg). Chi tiết từng khối: [nhánh hình dạng](doc/wiformer_v6_shape_branch.svg), [nhánh tốc độ](doc/wiformer_v6_speed_branch.svg), [gộp, Khối 3 và phân loại](doc/wiformer_v6_fusion_block3.svg).
 
 ### 3.1 Ký hiệu và tổng quan
 

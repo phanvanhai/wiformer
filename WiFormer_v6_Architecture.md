@@ -50,6 +50,7 @@ Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc` và `python doc/sr
 | Sơ đồ luồng nhận dạng (kiểu bài báo) | [doc/wiformer_v6_flowchart.svg](doc/wiformer_v6_flowchart.svg) |
 | Kiến trúc mạng dạng khối tensor, kèm phóng to Khối 2 / Khối 3 (kiểu bài báo) | [doc/wiformer_v6_network.svg](doc/wiformer_v6_network.svg) |
 | Chi tiết Khối 2: lớp Transformer pre-LN, bias vị trí (kiểu bài báo) | [doc/wiformer_v6_block2.svg](doc/wiformer_v6_block2.svg) |
+| Chi tiết nhánh tốc độ + phổ trung bình theo lớp (room_02) (kiểu bài báo) | [doc/wiformer_v6_speed_detail.svg](doc/wiformer_v6_speed_detail.svg) |
 | Chi tiết Khối 3: lớp Transformer pre-LN, bias có dấu + bias học được, phân loại (kiểu bài báo) | [doc/wiformer_v6_block3.svg](doc/wiformer_v6_block3.svg) |
 | Tổng quan | [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg) |
 | Nhánh hình dạng (một khoảnh khắc) | [doc/wiformer_v6_shape_branch.svg](doc/wiformer_v6_shape_branch.svg) |
@@ -61,6 +62,8 @@ Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc` và `python doc/sr
 ![Kiến trúc mạng v6](doc/wiformer_v6_network.svg)
 
 ![Chi tiết Khối 2](doc/wiformer_v6_block2.svg)
+
+![Chi tiết nhánh tốc độ](doc/wiformer_v6_speed_detail.svg)
 
 ![Chi tiết Khối 3](doc/wiformer_v6_block3.svg)
 

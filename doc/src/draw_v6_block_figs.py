@@ -266,6 +266,148 @@ def block3():
     f.save(os.path.join(OUT, "wiformer_v6_block3.svg"), 676)
 
 
+SPEC_JSON = os.path.join(HERE, "data", "speed_spectra_room02.json")
+
+
+def mini_axes(f, x, y, w, h):
+    f.line(x, y + h, x + w, y + h, "#666", 1)
+    f.line(x, y, x, y + h, "#666", 1)
+
+
+def speed():
+    import math
+    f = Fig(W, "")
+    blue, light = "#2f8fa6", "#e4f4f7"
+    for x, s in [(110, "Đầu vào (một khoảnh khắc k)"), (560, "Phổ biên độ ngắn hạn của từng kênh (không có tham số)"),
+                 (1085, "Gộp kênh"), (1320, "Đầu ra")]:
+        f.text(x, 28, s, 13.5, "middle", fill="#333")
+    # input segments
+    f.cuboid(64, 130, 46, 150, 40, "#f4b183")
+    for k in range(1, 7):
+        f.line(64, 130 + k * 21, 110, 130 + k * 21, "#c98a5a", 0.6)
+    f.text(100, 312, "(R·A·S) × W", 11.5, "middle", fill="#333")
+    f.text(100, 328, "UT 90 × 32 · ESP 168 × 64", 10.5, "middle", fill="#666")
+    f.fat_arrow(158, 205, 214, blue, 12)
+    # per-channel panel
+    f.panel(218, 52, 676, 290, "#f3fafc", "#6fb6c9", None)
+    f.text(234, 74, "Mỗi kênh (r, a, s), cùng một phép tính cho mọi kênh", 12.5, "start", "bold", "#1d6476")
+    hann = lambda t: 0.5 - 0.5 * math.cos(2 * math.pi * t)  # noqa: E731
+    spec = [3.0] + [1.0 + 1.6 * math.exp(-((k - 4) / 2.6) ** 2) + 0.2 * math.cos(k) for k in range(1, 17)]
+    steps = [("① Đoạn W mẫu", ["x(t), t = 1 … W", "trừ trung bình đoạn"]),
+             ("② × cửa sổ Hann", ["w / mean(w): hệ số = 1", "búp phụ −31 dB"]),
+             ("③ |rfft|", ["W/2 + 1 bin", "bin DC (xám) bị bỏ"]),
+             ("④ log1p, bỏ DC", ["W/2 bin: fs/W … fs/2", "ESP 3.1 … 100 Hz"])]
+    for i, (title, cap) in enumerate(steps):
+        bx = 236 + i * 164
+        f.rect(bx, 92, 144, 200, "#ffffff", "#9ac7d4", rx=8, sw=1.1, shadow=True)
+        f.text(bx + 72, 114, title, 12, "middle", "bold", "#1d6476")
+        px, py, pw, ph = bx + 12, 128, 120, 92
+        if i == 0:
+            f.wave(px, py + 6, pw, ph - 12, seed=1.3, n=50, freq=0.42, color="#2c5a96")
+            f.line(px, py + ph / 2, px + pw, py + ph / 2, "#c0392b", 1.2, "5,4")
+        elif i == 1:
+            f.poly([(px + pw * j / 40, py + ph / 2 - (ph / 2 - 6) * hann(j / 40)) for j in range(41)], "#e08a1e", 1.3, dash="5,4")
+            f.poly([(px + pw * j / 40, py + ph / 2 + (ph / 2 - 6) * hann(j / 40)) for j in range(41)], "#e08a1e", 1.3, dash="5,4")
+            f.wave(px, py + 6, pw, ph - 12, seed=1.3, n=50, freq=0.42, color="#2c5a96", env=hann)
+        elif i == 2:
+            f.bars(px, py + 6, pw, ph - 10, spec, "#7fbccb", drop_first=False, gap=1.4)
+            f.raw(f'<rect x="{px + 0.7:.1f}" y="{py + 6 + (ph - 10) * (1 - 3.0 / 3.0):.1f}" width="{pw / 17 - 1.4:.1f}" '
+                  f'height="{(ph - 10):.1f}" fill="#cccccc"/>')
+        else:
+            f.bars(px, py + 6, pw, ph - 10, [1.4] + [math.log1p(v) * 1.6 for v in spec[1:]], blue, drop_first=True, gap=1.4)
+        for j, s in enumerate(cap):
+            f.text(bx + 72, 248 + j * 16, s, 10.5, "middle", fill="#444")
+        if i < 3:
+            f.arrow(bx + 146, 192, bx + 162, 192)
+    f.fat_arrow(898, 205, 930, blue, 12)
+    # stack of spectra
+    f.cuboid(936, 130, 40, 150, 30, "#a9dbe5")
+    for k in range(1, 7):
+        f.line(936, 130 + k * 21, 976, 130 + k * 21, "#5aa9bd", 0.6)
+    f.text(964, 312, "(R·A·S) × W/2", 11.5, "middle", fill="#333")
+    f.fat_arrow(1000, 205, 1030, blue, 12)
+    # mean over channels
+    f.raw(f'<circle cx="1062" cy="205" r="26" fill="#cfe2f3" stroke="#444" stroke-width="1.2" filter="url(#sh)"/>')
+    f.text(1062, 200, "mean", 12, "middle", "bold", "#1d6476")
+    f.text(1062, 216, "r, a, s", 10.5, "middle", fill="#333")
+    f.text(1062, 252, "trung bình mọi kênh", 10.5, "middle", fill="#333")
+    f.text(1062, 266, "(không chọn kênh)", 10.5, "middle", fill="#666")
+    f.arrow(1088, 205, 1110, 205)
+    f.bars(1114, 176, 60, 54, [1.0 + 1.5 * math.exp(-((k - 4.6) / 2.6) ** 2) for k in range(16)], blue, gap=0.8)
+    f.text(1144, 250, "W/2", 10.5, "middle", fill="#333")
+    f.arrow(1178, 205, 1198, 205)
+    op_box(f, 1238, 205, 72, 38, ["Linear", "W/2 → D"], light, "#6fb6c9", 10.5)
+    f.fat_arrow(1276, 205, 1300, blue, 10)
+    f.cuboid(1306, 186, 8, 38, 14, "#76c5d6", "a_k", 12, 24)
+    f.text(1318, 262, "(D = 64)", 10.5, "middle", fill="#555")
+    f.text(1238, 300, "tham số: ESP 2 112 · UT 1 088", 10.5, "middle", fill="#666")
+
+    # ---- inset A: real class-mean spectra ----
+    iy, ih = 372, 236
+    f.panel(20, iy, 700, ih, "#ffffff", "#c00000", None, dash="5,4")
+    f.text(34, iy + 22, "(A) Phổ trung bình theo lớp, như nhánh tốc độ tính (SSHAR-ESP room_02, 10 người)", 12.5,
+           "start", "bold", "#c00000")
+    if os.path.exists(SPEC_JSON):
+        d = json.load(open(SPEC_JSON, encoding="utf-8"))
+        fr, M, names = d["freqs_hz"], d["mean_log_spec"], d["classes"]
+        # left: spectra of a few classes
+        px, py, pw, ph = 70, iy + 52, 290, 130
+        mini_axes(f, px, py, pw, ph)
+        show = [(4, "#2c7bb6", "đi"), (5, "#d7191c", "chạy"), (0, "#7b3294", "ngồi xuống"), (6, "#888888", "tĩnh")]
+        lo = min(min(M[c]) for c, _, _ in show)
+        hi = max(max(M[c]) for c, _, _ in show)
+        X = lambda v: px + (v - fr[0]) / (fr[-1] - fr[0]) * pw  # noqa: E731
+        Y = lambda v: py + ph - (v - lo) / (hi - lo) * ph  # noqa: E731
+        for k, (c, col, lab) in enumerate(show):
+            f.poly([(X(a), Y(b)) for a, b in zip(fr, M[c])], col, 1.8)
+            f.rect(px + pw + 14, py + 6 + k * 18, 12, 4, col, "none", rx=0, sw=0)
+            f.text(px + pw + 30, py + 12 + k * 18, lab, 10.5, fill="#333")
+        for v in (3.125, 50, 100):
+            f.text(X(v), py + ph + 14, f"{v:g}", 10, "middle", fill="#666")
+        f.text(px + pw / 2, py + ph + 30, "tần số (Hz)", 10.5, "middle", fill="#555")
+        f.text(px - 8, py + ph / 2, "log1p|rfft|", 10.5, "middle", fill="#555", rotate=-90)
+        f.text(px + pw / 2, py - 10, "tĩnh: phổ phẳng (nhiễu); có chuyển động: dồn về tần số thấp", 10.5, "middle", fill="#555")
+        # right: run - walk
+        qx, qy, qw, qh = 470, iy + 52, 220, 130
+        diff = [a - b for a, b in zip(M[5], M[4])]
+        m = max(abs(v) for v in diff)
+        Xq = lambda v: qx + (v - fr[0]) / (fr[-1] - fr[0]) * qw  # noqa: E731
+        Yq = lambda v: qy + qh / 2 - v / m * (qh / 2 - 6)  # noqa: E731
+        f.line(qx, qy + qh / 2, qx + qw, qy + qh / 2, "#999", 1, "3,3")
+        f.line(qx, qy, qx, qy + qh, "#666", 1)
+        bw = qw / len(fr)
+        for a, v in zip(fr, diff):
+            col = "#d7191c" if v > 0 else "#2c7bb6"
+            y0, y1 = sorted((Yq(0), Yq(v)))
+            f.raw(f'<rect x="{Xq(a) - bw / 2 + 0.5:.1f}" y="{y0:.1f}" width="{bw - 1:.1f}" height="{y1 - y0:.1f}" fill="{col}"/>')
+        for v in (3.125, 50, 100):
+            f.text(Xq(v), qy + qh + 14, f"{v:g}", 10, "middle", fill="#666")
+        f.text(qx + qw / 2, qy - 10, "chạy − đi", 11, "middle", "bold", "#333")
+        f.text(qx + qw / 2, qy + qh + 30, "chạy cao hơn ở 41–90 Hz, thấp hơn ở 9–38 Hz", 10.5, "middle", fill="#555")
+        f.text(34, iy + ih - 12, "Đỉnh nhỏ tại 50 Hz có ở mọi lớp (có thể là nhiễu phần cứng / điện lưới), không mang thông tin lớp.",
+               10, "start", fill="#888")
+    # ---- inset B: role in the model ----
+    bx0 = 736
+    f.panel(bx0, iy, 664, ih, "#ffffff", "#1d6476", None, dash="5,4")
+    f.text(bx0 + 14, iy + 22, "(B) Vai trò trong mô hình (SSHAR-ESP, chéo người)", 12.5, "start", "bold", "#1d6476")
+    lines = [("Ý nghĩa vật lý:", "bold"),
+             ("tần số dao động biên độ ∝ tốc độ thay đổi độ dài đường phản xạ (CARM);", "normal"),
+             ("chỉ dùng biên độ → không có dấu (lại gần / ra xa), không phải phổ Doppler.", "normal"),
+             ("Vì sao trung bình mọi kênh: tốc độ là đại lượng chung cho mọi kênh → giảm nhiễu.", "normal"),
+             ("Knock-out (7 lớp, 5 fold): chỉ nhánh tốc độ 87.8–94.6 %; chỉ nhánh hình dạng 32–80 %.", "normal"),
+             ("Bỏ nhánh tốc độ (wo_speed): −1.85 điểm; lỗi đi ↔ chạy 180 → 235.", "normal"),
+             ("Trọng tâm phổ đi / chạy: room_02 29.5 / 33.3 Hz, nhưng room_01 34.3 / 36.4 Hz", "normal"),
+             ("→ đặc trưng bị dịch theo phòng: nguồn lỗi chính khi chuyển phòng.", "normal")]
+    for i, (s, wt) in enumerate(lines):
+        f.text(bx0 + 18, iy + 50 + i * 22, s, 11.5, "start", wt, "#333")
+    stage_band(f, iy + ih + 20, [(20, 160, "#fbe5d6", "#f4b183", "Đoạn W"),
+                                 (218, 894, "#e4f4f7", "#6fb6c9", "Phổ biên độ ngắn hạn của từng kênh"),
+                                 (910, 1190, "#ddebf7", "#9dc3e6", "Gộp kênh (trung bình)"),
+                                 (1200, 1400, "#d9f2f2", "#76c5d6", "Biểu diễn tốc độ a_k")])
+    f.save(os.path.join(OUT, "wiformer_v6_speed_detail.svg"), iy + ih + 66)
+
+
 block2()
 block3()
+speed()
 print("ok")
