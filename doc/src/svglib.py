@@ -15,6 +15,16 @@ PAL = {
 }
 
 
+def shade(hex_color, amount):
+    """Lighten (amount > 0) or darken (amount < 0) a #rrggbb colour."""
+    r, g, b = (int(hex_color[i:i + 2], 16) for i in (1, 3, 5))
+    if amount >= 0:
+        r, g, b = (int(c + (255 - c) * amount) for c in (r, g, b))
+    else:
+        r, g, b = (int(c * (1 + amount)) for c in (r, g, b))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
 class Fig:
     def __init__(self, width, title, subtitle=None):
         self.W = width
@@ -124,6 +134,55 @@ class Fig:
             self.line(bx - 6, y + h - 10, bx + 6, y + h + 2, "#c0392b", 1.6)
             self.line(bx - 6, y + h + 2, bx + 6, y + h - 10, "#c0392b", 1.6)
 
+    # ---------- paper-style primitives (3D tensor blocks, panels, icons) ----------
+    def cuboid(self, x, y, w, h, d, color, label=None, label_size=11, label_dy=16, sw=0.8):
+        """Tensor block: front face (x, y, w, h), depth d drawn up-right. Returns the front-face centre."""
+        dx, dy = d * 0.6, -d * 0.5
+        top, side = shade(color, 0.35), shade(color, -0.25)
+        self.o.append(f'<polygon points="{x:.1f},{y:.1f} {x + dx:.1f},{y + dy:.1f} {x + w + dx:.1f},{y + dy:.1f} '
+                      f'{x + w:.1f},{y:.1f}" fill="{top}" stroke="#444" stroke-width="{sw}"/>')
+        self.o.append(f'<polygon points="{x + w:.1f},{y:.1f} {x + w + dx:.1f},{y + dy:.1f} {x + w + dx:.1f},{y + h + dy:.1f} '
+                      f'{x + w:.1f},{y + h:.1f}" fill="{side}" stroke="#444" stroke-width="{sw}"/>')
+        self.o.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" fill="{color}" '
+                      f'stroke="#444" stroke-width="{sw}"/>')
+        if label:
+            for i, s in enumerate(label.split("\n")):
+                self.text(x + w / 2 + dx / 2, y + h + label_dy + i * (label_size + 3), s, label_size, "middle", fill="#333")
+        return x + w / 2, y + h / 2
+
+    def fat_arrow(self, x1, y, x2, color, h=12, hollow=False):
+        """Thick horizontal arrow from x1 to x2 at height y (hollow = outline only)."""
+        head = min(14, (x2 - x1) * 0.45)
+        pts = [(x1, y - h / 4), (x2 - head, y - h / 4), (x2 - head, y - h / 2), (x2, y),
+               (x2 - head, y + h / 2), (x2 - head, y + h / 4), (x1, y + h / 4)]
+        p = " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
+        if hollow:
+            self.o.append(f'<polygon points="{p}" fill="#fff" stroke="{color}" stroke-width="2"/>')
+        else:
+            self.o.append(f'<polygon points="{p}" fill="{color}"/>')
+
+    def panel(self, x, y, w, h, fill, stroke, title=None, title_size=15, dash="7,5"):
+        self.rect(x, y, w, h, fill, stroke, rx=12, sw=1.6, dash=dash)
+        if title:
+            self.text(x + w / 2, y - 10, title, title_size, "middle", "normal", "#333")
+
+    def router(self, cx, cy, s=1.0, color="#444"):
+        w, h = 40 * s, 12 * s
+        self.rect(cx - w / 2, cy, w, h, "#fff", color, rx=2, sw=1.6)
+        for k in (-0.3, 0.0, 0.3):
+            self.line(cx + k * w, cy, cx + k * w, cy - 18 * s, color, 1.6)
+        self.line(cx - w / 2 + 5, cy + h / 2, cx + w / 2 - 5, cy + h / 2, color, 1.2)
+
+    def person(self, cx, cy, s=1.0, color="#333"):
+        self.o.append(f'<circle cx="{cx:.1f}" cy="{cy - 26 * s:.1f}" r="{6 * s:.1f}" fill="none" stroke="{color}" stroke-width="2"/>')
+        self.poly([(cx, cy - 20 * s), (cx - 2 * s, cy)], color, 2.4)
+        self.poly([(cx - 12 * s, cy - 10 * s), (cx - 1 * s, cy - 15 * s), (cx + 11 * s, cy - 6 * s)], color, 2.2)
+        self.poly([(cx - 2 * s, cy), (cx - 10 * s, cy + 16 * s)], color, 2.4)
+        self.poly([(cx - 2 * s, cy), (cx + 9 * s, cy + 9 * s), (cx + 9 * s, cy + 18 * s)], color, 2.4)
+        for r in (14, 20, 26):
+            self.o.append(f'<path d="M{cx - 18 * s - r * 0.3:.1f},{cy - 22 * s:.1f} '
+                          f'q{-r * 0.45 * s:.1f},{12 * s:.1f} 0,{24 * s:.1f}" fill="none" stroke="{color}" stroke-width="1.6"/>')
+
     # ---------- output ----------
     def save(self, path, height):
         head = [
@@ -136,8 +195,10 @@ class Fig:
             '<feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.16"/></filter>'
             '</defs>',
             f'<rect width="{self.W}" height="{height}" fill="#ffffff"/>',
-            f'<text x="{self.W / 2}" y="36" font-size="21" text-anchor="middle" font-weight="bold" fill="#222">{self.title}</text>',
         ]
+        if self.title:
+            head.append(f'<text x="{self.W / 2}" y="36" font-size="21" text-anchor="middle" font-weight="bold" '
+                        f'fill="#222">{self.title}</text>')
         if self.subtitle:
             head.append(f'<text x="{self.W / 2}" y="60" font-size="13" text-anchor="middle" fill="#555">{self.subtitle}</text>')
         with open(path, "w", encoding="utf-8") as fh:

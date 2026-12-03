@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="330" viewBox="0 0 1240 330" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="ah" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#444"/></marker><filter id="sh" x="-5%" y="-5%" width="110%" height="120%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.16"/></filter></defs>
+<rect width="1240" height="330" fill="#ffffff"/>
+<rect x="20.0" y="46.0" width="180.0" height="270.0" rx="12" fill="#fbe7ea" stroke="#e39aa5" stroke-width="1.6" stroke-dasharray="7,5"/>
+<text x="110.0" y="36.0" font-size="15" text-anchor="middle" font-weight="normal" fill="#333">Thu CSI</text>
+<rect x="90.0" y="88.0" width="40.0" height="12.0" rx="2" fill="#fff" stroke="#444" stroke-width="1.6"/>
+<line x1="98.0" y1="88.0" x2="98.0" y2="70.0" stroke="#444" stroke-width="1.6"/>
+<line x1="110.0" y1="88.0" x2="110.0" y2="70.0" stroke="#444" stroke-width="1.6"/>
+<line x1="122.0" y1="88.0" x2="122.0" y2="70.0" stroke="#444" stroke-width="1.6"/>
+<line x1="95.0" y1="94.0" x2="125.0" y2="94.0" stroke="#444" stroke-width="1.2"/>
+<text x="110.0" y="120.0" font-size="13" text-anchor="middle" font-weight="bold" fill="#555">TX</text>
+<circle cx="118.0" cy="166.1" r="6.9" fill="none" stroke="#333" stroke-width="2"/>
+<polyline points="118.0,173.0 115.7,196.0" fill="none" stroke="#333" stroke-width="2.4"/>
+<polyline points="104.2,184.5 116.8,178.8 130.7,189.1" fill="none" stroke="#333" stroke-width="2.2"/>
+<polyline points="115.7,196.0 106.5,214.4" fill="none" stroke="#333" stroke-width="2.4"/>
+<polyline points="115.7,196.0 128.3,206.3 128.3,216.7" fill="none" stroke="#333" stroke-width="2.4"/>
+<path d="M93.1,170.7 q-7.2,13.8 0,27.6" fill="none" stroke="#333" stroke-width="1.6"/>
+<path d="M91.3,170.7 q-10.3,13.8 0,27.6" fill="none" stroke="#333" stroke-width="1.6"/>
+<path d="M89.5,170.7 q-13.5,13.8 0,27.6" fill="none" stroke="#333" stroke-width="1.6"/>
+<rect x="90.0" y="268.0" width="40.0" height="12.0" rx="2" fill="#fff" stroke="#444" stroke-width="1.6"/>
+<line x1="98.0" y1="268.0" x2="98.0" y2="250.0" stroke="#444" stroke-width="1.6"/>
+<line x1="110.0" y1="268.0" x2="110.0" y2="250.0" stroke="#444" stroke-width="1.6"/>
+<line x1="122.0" y1="268.0" x2="122.0" y2="250.0" stroke="#444" stroke-width="1.6"/>
+<line x1="95.0" y1="274.0" x2="125.0" y2="274.0" stroke="#444" stroke-width="1.2"/>
+<text x="110.0" y="300.0" font-size="12" text-anchor="middle" font-weight="bold" fill="#555">RX (3 bộ thu)</text>
+<polygon points="206.0,176.0 224.0,176.0 224.0,171.0 238.0,181.0 224.0,191.0 224.0,186.0 206.0,186.0" fill="#fff" stroke="#70ad47" stroke-width="2"/>
+<rect x="244.0" y="46.0" width="230.0" height="270.0" rx="12" fill="#eaf4e2" stroke="#9cc58a" stroke-width="1.6" stroke-dasharray="7,5"/>
+<text x="359.0" y="36.0" font-size="15" text-anchor="middle" font-weight="normal" fill="#333">Tiền xử lý</text>
+<rect x="264.0" y="76.0" width="190.0" height="40.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="359.0" y="100.5" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">Biên độ CSI (R·A·S) × T</text>
+<rect x="264.0" y="155.0" width="190.0" height="52.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="359.0" y="177.2" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">Chuẩn hoá theo mẫu</text>
+<text x="359.0" y="193.8" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">(z-score theo RX)</text>
+<rect x="264.0" y="242.0" width="190.0" height="52.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="359.0" y="264.2" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">Cắt K khoảnh khắc</text>
+<text x="359.0" y="280.8" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">W ≈ 0.3 s, chồng 50 %</text>
+<line x1="359.0" y1="116.0" x2="359.0" y2="153.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="359.0" y1="207.0" x2="359.0" y2="240.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<polygon points="480.0,176.0 498.0,176.0 498.0,171.0 512.0,181.0 498.0,191.0 498.0,186.0 480.0,186.0" fill="#fff" stroke="#2e75b6" stroke-width="2"/>
+<rect x="518.0" y="46.0" width="480.0" height="270.0" rx="12" fill="#e2f1f8" stroke="#7fbfd8" stroke-width="1.6" stroke-dasharray="7,5"/>
+<text x="758.0" y="36.0" font-size="15" text-anchor="middle" font-weight="normal" fill="#333">Trích xuất đặc trưng</text>
+<rect x="530.0" y="77.0" width="196.0" height="70.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="628.0" y="100.3" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">Nhánh hình dạng</text>
+<text x="628.0" y="116.3" font-size="12" text-anchor="middle" font-weight="normal" fill="#222">Conv1d mỗi kênh → gộp anten</text>
+<text x="628.0" y="132.3" font-size="12" text-anchor="middle" font-weight="normal" fill="#222">→ attention (RX, sub)</text>
+<rect x="530.0" y="215.0" width="196.0" height="70.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="628.0" y="238.3" font-size="12" text-anchor="middle" font-weight="bold" fill="#222">Nhánh tốc độ</text>
+<text x="628.0" y="254.3" font-size="12" text-anchor="middle" font-weight="normal" fill="#222">phổ biên độ (Hann)</text>
+<text x="628.0" y="270.3" font-size="12" text-anchor="middle" font-weight="normal" fill="#222">→ trung bình mọi kênh</text>
+<text x="628.0" y="188.0" font-size="11" text-anchor="middle" font-weight="normal" fill="#1d6476" font-style="italic">mỗi khoảnh khắc k = 1 … K</text>
+<rect x="746.0" y="150.0" width="120.0" height="62.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="806.0" y="169.6" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#222">Gộp theo</text>
+<text x="806.0" y="185.1" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#222">khoảnh khắc</text>
+<text x="806.0" y="200.6" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#222">+ modality dropout</text>
+<rect x="884.0" y="150.0" width="104.0" height="62.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="936.0" y="169.6" font-size="11.5" text-anchor="middle" font-weight="bold" fill="#222">Transformer</text>
+<text x="936.0" y="185.1" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#222">thời gian</text>
+<text x="936.0" y="200.6" font-size="11.5" text-anchor="middle" font-weight="normal" fill="#222">bias có dấu</text>
+<path d="M726.0,112.0 C726.0,136.0 760.0,136.0 760.0,160.0" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<path d="M726.0,250.0 C726.0,226.0 760.0,226.0 760.0,202.0" fill="none" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<line x1="866.0" y1="181.0" x2="882.0" y2="181.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+<polygon points="1004.0,176.0 1022.0,176.0 1022.0,171.0 1036.0,181.0 1022.0,191.0 1022.0,186.0 1004.0,186.0" fill="#fff" stroke="#c00000" stroke-width="2"/>
+<rect x="1042.0" y="46.0" width="178.0" height="270.0" rx="12" fill="#fdf2d9" stroke="#e6c06a" stroke-width="1.6" stroke-dasharray="7,5"/>
+<text x="1131.0" y="36.0" font-size="15" text-anchor="middle" font-weight="normal" fill="#333">Phân loại</text>
+<rect x="1061.0" y="119.0" width="140.0" height="52.0" rx="7" fill="#ffffff" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="1131.0" y="141.2" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">LayerNorm → Linear</text>
+<text x="1131.0" y="157.8" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">→ softmax</text>
+<rect x="1061.0" y="225.0" width="140.0" height="40.0" rx="7" fill="#fff7e0" stroke="#8a8a8a" stroke-width="1.2" filter="url(#sh)"/>
+<text x="1131.0" y="249.5" font-size="12.5" text-anchor="middle" font-weight="normal" fill="#222">Nhãn hành động</text>
+<line x1="1131.0" y1="171.0" x2="1131.0" y2="223.0" stroke="#444" stroke-width="1.6" marker-end="url(#ah)"/>
+</svg>

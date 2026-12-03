@@ -32,8 +32,8 @@ def overview():
     f.text(368, 132, "norm = sub (mặc định, kiến trúc chính):", 12.5, weight="bold")
     f.text(380, 152, "trừ trung bình theo thời gian của mỗi (RX, anten, sub);", 12.5)
     f.text(380, 171, "chia một std cho mỗi (mẫu, RX) → bỏ mức biên độ tĩnh", 12.5)
-    f.text(368, 201, "norm = none (chỉ UT-HAR, biến thể nonorm):", 12.5, weight="bold")
-    f.text(380, 221, "min-max toàn cục theo tập train, giống AMCS-TCN → giữ mức biên độ", 12.5)
+    f.text(368, 201, "norm = none: min-max toàn cục theo tập train (như AMCS-TCN)", 12.5, weight="bold")
+    f.text(380, 221, "→ giữ mức biên độ; UT-HAR: nonorm, SSHAR: minmax (so sánh chuẩn hoá)", 12.5)
     f.arrow(W / 2, 250, W / 2, 276)
 
     # windows

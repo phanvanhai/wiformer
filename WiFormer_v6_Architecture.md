@@ -43,14 +43,20 @@ Lý do chọn số lớp Khối 3 khoảng K/5: chuỗi càng nhiều khoảnh k
 
 ## 4. Luồng xử lý
 
-Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc`):
+Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc` và `python doc/src/draw_v6_paper_figs.py doc`):
 
 | Hình | File |
 |---|---|
+| Sơ đồ luồng nhận dạng (kiểu bài báo) | [doc/wiformer_v6_flowchart.svg](doc/wiformer_v6_flowchart.svg) |
+| Kiến trúc mạng dạng khối tensor, kèm phóng to Khối 2 / Khối 3 (kiểu bài báo) | [doc/wiformer_v6_network.svg](doc/wiformer_v6_network.svg) |
 | Tổng quan | [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg) |
 | Nhánh hình dạng (một khoảnh khắc) | [doc/wiformer_v6_shape_branch.svg](doc/wiformer_v6_shape_branch.svg) |
 | Nhánh tốc độ (một khoảnh khắc) | [doc/wiformer_v6_speed_branch.svg](doc/wiformer_v6_speed_branch.svg) |
 | Gộp hai nhánh, Khối 3, phân loại | [doc/wiformer_v6_fusion_block3.svg](doc/wiformer_v6_fusion_block3.svg) |
+
+![Sơ đồ luồng v6](doc/wiformer_v6_flowchart.svg)
+
+![Kiến trúc mạng v6](doc/wiformer_v6_network.svg)
 
 ![Tổng quan v6](doc/wiformer_v6_overview.svg)
 

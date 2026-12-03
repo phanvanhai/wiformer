@@ -60,7 +60,7 @@ Thêm vào đó, **cách chuẩn hóa và cách chia dữ liệu quyết định
 
 ## 3. Phương pháp
 
-Hình tổng quan: [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg). Chi tiết từng khối: [nhánh hình dạng](doc/wiformer_v6_shape_branch.svg), [nhánh tốc độ](doc/wiformer_v6_speed_branch.svg), [gộp, Khối 3 và phân loại](doc/wiformer_v6_fusion_block3.svg).
+**Hình 1** (sơ đồ luồng nhận dạng): [doc/wiformer_v6_flowchart.svg](doc/wiformer_v6_flowchart.svg). **Hình 2** (kiến trúc mạng, kèm phóng to Khối 2 và Khối 3): [doc/wiformer_v6_network.svg](doc/wiformer_v6_network.svg). Hình tổng quan dạng sơ đồ: [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg). Chi tiết từng khối: [nhánh hình dạng](doc/wiformer_v6_shape_branch.svg), [nhánh tốc độ](doc/wiformer_v6_speed_branch.svg), [gộp, Khối 3 và phân loại](doc/wiformer_v6_fusion_block3.svg).
 
 ### 3.1 Ký hiệu và tổng quan
 
