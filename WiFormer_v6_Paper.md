@@ -1,6 +1,6 @@
 # WiFormer v6: nhận dạng hoạt động bằng CSI WiFi như một chuỗi khoảnh khắc, mỗi khoảnh khắc có hình dạng và tốc độ
 
-*Bản thảo nội bộ, cập nhật 2026-12-02. Quy ước: ô **[chờ]** là kết quả chưa có; câu đánh dấu *(dự kiến)* là nhận xét viết theo kết quả kỳ vọng, phải kiểm tra lại khi có số.*
+*Bản thảo nội bộ, cập nhật 2026-12-03. Quy ước: ô **[chờ]** là kết quả chưa có; câu đánh dấu *(dự kiến)* là nhận xét viết theo kết quả kỳ vọng, phải kiểm tra lại khi có số.*
 
 *Trên SSHAR-ESP (3 RX × 1 anten), v6 trùng hoàn toàn với v5 (cùng khởi tạo, cùng đầu ra ở mọi biến thể), nên mọi kết quả SSHAR của v5 được dùng lại. Trên UT-HAR, v6 khác v5 ở cách đọc dữ liệu (1 RX × 3 anten, gộp anten) và số lớp Khối 3 (suy ra từ K).*
 
@@ -60,7 +60,7 @@ Thêm vào đó, **cách chuẩn hóa và cách chia dữ liệu quyết định
 
 ## 3. Phương pháp
 
-**Hình 1** (sơ đồ luồng nhận dạng): [doc/wiformer_v6_flowchart.svg](doc/wiformer_v6_flowchart.svg). **Hình 2** (kiến trúc mạng, kèm phóng to Khối 2 và Khối 3): [doc/wiformer_v6_network.svg](doc/wiformer_v6_network.svg). **Hình 3** (chi tiết Khối 2): [doc/wiformer_v6_block2.svg](doc/wiformer_v6_block2.svg). **Hình 4** (chi tiết nhánh tốc độ, kèm phổ trung bình theo lớp trên room_02): [doc/wiformer_v6_speed_detail.svg](doc/wiformer_v6_speed_detail.svg). **Hình 5** (chi tiết Khối 3 và phân loại, kèm bias học được ở fold 0): [doc/wiformer_v6_block3.svg](doc/wiformer_v6_block3.svg). Hình tổng quan dạng sơ đồ: [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg). Chi tiết từng khối: [nhánh hình dạng](doc/wiformer_v6_shape_branch.svg), [nhánh tốc độ](doc/wiformer_v6_speed_branch.svg), [gộp, Khối 3 và phân loại](doc/wiformer_v6_fusion_block3.svg).
+*(Các hình nằm trong `doc/`, chỉ có trên máy, không nằm trong git.)* **Hình 1** (sơ đồ luồng nhận dạng): [doc/wiformer_v6_flowchart.svg](doc/wiformer_v6_flowchart.svg). **Hình 2** (kiến trúc mạng, kèm phóng to Khối 2 và Khối 3): [doc/wiformer_v6_network.svg](doc/wiformer_v6_network.svg). **Hình 3** (chi tiết Khối 2): [doc/wiformer_v6_block2.svg](doc/wiformer_v6_block2.svg). **Hình 4** (chi tiết nhánh tốc độ, kèm phổ trung bình theo lớp trên room_02): [doc/wiformer_v6_speed_detail.svg](doc/wiformer_v6_speed_detail.svg). **Hình 5** (chi tiết Khối 3 và phân loại, kèm bias học được ở fold 0): [doc/wiformer_v6_block3.svg](doc/wiformer_v6_block3.svg). Hình tổng quan dạng sơ đồ: [doc/wiformer_v6_overview.svg](doc/wiformer_v6_overview.svg). Chi tiết từng khối: [nhánh hình dạng](doc/wiformer_v6_shape_branch.svg), [nhánh tốc độ](doc/wiformer_v6_speed_branch.svg), [gộp, Khối 3 và phân loại](doc/wiformer_v6_fusion_block3.svg).
 
 ### 3.1 Ký hiệu và tổng quan
 
@@ -115,7 +115,7 @@ Ablation xác nhận: không chia khoảnh khắc (`no_win`) mất 6.2 điểm, 
 
 ### 3.4 Nhánh hình dạng
 
-**Token của từng kênh.** Mỗi đoạn (r, a, s, k) dài W mẫu đi qua 3 lớp Conv1d (1 → 32, k = 8, s = 2; 32 → 64, k = 4, s = 2; 64 → 64, k = 3), mỗi lớp kèm BatchNorm và GELU; AdaptiveAvgPool1d(4); Linear(256 → D) rồi Linear(D → D). Trọng số dùng chung cho mọi kênh và mọi khoảnh khắc.
+**Token của từng kênh.** Mỗi đoạn (r, a, s, k) dài W mẫu đi qua 3 lớp Conv1d (1 → 32, k = 8, s = 2, p = 3; 32 → 64, k = 4, s = 2, p = 1; 64 → 64, k = 3, s = 1, p = 1), mỗi lớp kèm BatchNorm và GELU; AdaptiveAvgPool1d(4); Linear(256 → D) rồi Linear(D → D). Trọng số dùng chung cho mọi kênh và mọi khoảnh khắc. Vùng nhìn là 22 mẫu (0.11 s ở SSHAR-ESP). Hai lớp giảm mẫu dùng kernel là bội của stride (8 và 4 với stride 2) để mỗi mẫu đầu vào được phủ đều và độ dài giảm đúng một nửa; lớp cuối (stride 1) dùng kernel lẻ.
 
 **Gộp anten: góc nhìn là RX.** Các anten của một RX chỉ cách nhau vài cm, nên cùng một góc nhìn. Với mỗi (r, s, k), token của A anten được ghép và chiếu `Linear(A·D → D)` thành một token. Phép chiếu có trọng số riêng cho từng anten, nên giữ được quan hệ giữa các anten (anten nào mạnh hơn, lệch pha dao động). Khi A = 1 (SSHAR-ESP), bước này là phép đồng nhất.
 
@@ -135,7 +135,9 @@ Với mỗi đoạn (r, a, s, k): trừ trung bình của đoạn; nhân cửa s
 - **Lấy trung bình** vì tần số dao động do tốc độ cơ thể là chung cho mọi kênh; trung bình giảm nhiễu mà không mất thông tin tốc độ.
 - **Hann:** sidelobe −31 dB so với −13 dB của cửa sổ chữ nhật; với overlap 50 %, không đoạn nào bị giảm trọng số.
 
-Nhánh này chỉ có 1–2K tham số.
+Phần tính phổ không có tham số; chỉ phép chiếu Linear có 1–2K tham số.
+
+**Phổ theo lớp trên dữ liệu thật** (Hình 4A; room_02, 10 người, tính đúng như nhánh tốc độ trước Linear): lớp tĩnh có phổ phẳng (chỉ còn nhiễu sau chuẩn hóa theo mẫu); các lớp có chuyển động dồn năng lượng về tần số thấp; chạy cao hơn đi ở 41–90 Hz và thấp hơn ở 9–38 Hz, tức phổ dịch lên khi tốc độ tăng, đúng với ý nghĩa của nhánh. Mọi lớp có một đỉnh nhỏ tại 50 Hz (có thể là nhiễu phần cứng hoặc điện lưới), không mang thông tin lớp.
 
 ### 3.6 Gộp theo khoảnh khắc và modality dropout
 
@@ -411,6 +413,8 @@ Nhờ modality dropout, mô hình vẫn hoạt động khi chỉ còn nhánh t�
 | 3 | −1.31, −1.09, −0.82, −0.41 | +0.86, +0.50, −0.08, +0.27 | −5, −7, −8, −4 |
 | 4 | −1.19, −0.85, −0.92, −0.54 | +0.64, +0.13, −0.23, +0.20 | −5, −8, −9, −5 |
 
+Cách đọc (Hình 5, đồ thị bias của fold 0): bias được cộng vào điểm attention trước softmax, nên chênh lệch Δ giữa hai offset đổi trọng số attention khoảng e^Δ lần khi nội dung như nhau. Ví dụ head 1 ở fold 0 có bias +1.9 tại offset −5 và khoảng −1.0 tại +1, tức ưu tiên khoảnh khắc 0.8 s sau gấp khoảng 18 lần khoảnh khắc ngay trước. Các head có tầm nhìn khác nhau (đỉnh ở 4, 5, 8, 9 bước), giống nhiều thang thời gian song song. Điều quan trọng không phải hướng "tương lai" mà là **tính bất đối xứng**: nhờ nó, mô hình biết thứ tự và phân biệt được hai hành động có cùng tư thế nhưng ngược chiều (ngồi xuống / đứng lên). Ở offset lớn (|i − j| > 15) bias dao động nhỏ vì có ít cặp khoảnh khắc để học.
+
 **Khối 2 chọn kênh theo nội dung.** Bias vị trí của Khối 2 học được rất nhỏ (|b_sub| ≲ 0.2, |c_cross| ≲ 0.15), nên attention gần như hoàn toàn do nội dung token quyết định. Dù vậy, attention vẫn tốt hơn trung bình (`shape_mean`, −3.33 điểm).
 
 **Kênh nhạy thay đổi giữa các mẫu nhiều hơn giữa các khoảnh khắc** (`channel_sensitivity.py`, tương quan Spearman thứ hạng mức hoạt động của 168 kênh):
@@ -540,5 +544,12 @@ python ablation.py --model=wiformer_v6 --data_root=<UT_HAR> --dataset=ut_har --v
     --seeds 42 3407 1024 2024 0 --extra --class_weights=1,1,0.8,1,0.8,1.5,2
 ```
 
-- Hướng dẫn chạy trên Kaggle: [kaggle_cells.txt](kaggle_cells.txt).
-- Kết quả UT-HAR v6: `results/v6/` (thư mục `results/` không nằm trong git).
+```
+# SSHAR-ESP, chéo người, đầu vào min-max toàn cục (phân tích chuẩn hóa, mục 5.3)
+python ablation.py --model=wiformer_v6 --data_root=<thư mục chỉ chứa room_02> --dataset=sshar_esp \
+    --split_mode=user --case_split=<fold 0..4> --variants minmax
+```
+
+- Hướng dẫn chạy trên Kaggle: [kaggle_cells.txt](kaggle_cells.txt). SSHAR chạy một danh sách fold trong một phiên (`SSHAR_CASES`, tối đa 3 fold).
+- Kết quả v6: `results/v6/` (UT-HAR 5 seed, nhóm E, SSHAR min-max 5 fold); kết quả SSHAR z-score: `results/v5/sshar_cross_user`. Thư mục `results/` không nằm trong git.
+- Hình 1–5 và các script vẽ nằm trong `doc/` (không nằm trong git): `doc/src/draw_v6_paper_figs.py` (Hình 1–2), `doc/src/draw_v6_block_figs.py` (Hình 3–5), `doc/src/compute_speed_spectra.py` (dữ liệu phổ cho Hình 4).

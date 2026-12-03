@@ -37,13 +37,32 @@ Các kích thước được suy ra từ đầu vào (fs, T), không chỉnh tay
 | D / số head / FFN | cố định | 64 / 4 / 256 | 64 / 4 / 256 |
 | Conv (Khối 1) | cố định | kernel 8-4-3, flat4 | kernel 8-4-3, flat4 |
 
+**Conv của nhánh hình dạng (Khối 1)**, cho mỗi đoạn W mẫu của một kênh:
+
+| Lớp | Kernel | Stride | Padding | Độ dài ra | Kênh |
+|---|---|---|---|---|---|
+| Conv1 + BN + GELU | 8 | 2 | 3 | W/2 | 1 → 32 |
+| Conv2 + BN + GELU | 4 | 2 | 1 | W/4 | 32 → 64 |
+| Conv3 + BN + GELU | 3 | 1 | 1 | W/4 | 64 → 64 |
+| AdaptiveAvgPool1d(4) → flatten → Linear(256 → D) → Linear(D → D) | | | | | |
+
+- Vùng nhìn 8 + 3·2 + 2·4 = 22 mẫu (ESP 0.11 s, UT-HAR 0.18 s).
+- Hai lớp giảm mẫu dùng kernel chẵn là bội của stride (8 và 4 với stride 2): mỗi mẫu đầu vào được phủ đều, độ dài ra đúng W/2. Lớp stride 1 dùng kernel lẻ 3, padding đối xứng. Đổi sang 7/5/3 sẽ cho vùng nhìn tương đương (23 mẫu) nhưng làm v6 không còn trùng v5 trên ESP.
+
 Lý do chọn W khoảng 0.3 s: bước tần số của phổ là fs/W, khoảng 3–4 Hz, đủ để tách đi và chạy, trong khi khoảnh khắc vẫn đủ ngắn để chuyển động gần như ổn định.
 
 Lý do chọn số lớp Khối 3 khoảng K/5: chuỗi càng nhiều khoảnh khắc thì càng cần nhiều lớp để nối các pha với nhau. Trên UT-HAR, giảm từ 6 xuống 3 lớp không làm kết quả giảm.
 
 ## 4. Luồng xử lý
 
-Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc` và `python doc/src/draw_v6_paper_figs.py doc`):
+Hình nằm trong `doc/`. Thư mục này **không còn trong git** (`.gitignore`), nên các liên kết dưới đây chỉ mở được trên máy có thư mục `doc/`. Vẽ lại:
+
+```
+python doc/src/draw_v6_figs.py doc          # tổng quan + 3 hình chi tiết dạng sơ đồ
+python doc/src/draw_v6_paper_figs.py doc    # sơ đồ luồng + kiến trúc mạng (kiểu bài báo)
+python doc/src/draw_v6_block_figs.py doc    # chi tiết Khối 2, nhánh tốc độ, Khối 3 (kiểu bài báo)
+python doc/src/compute_speed_spectra.py <thư mục chứa room_02>   # phổ theo lớp cho hình nhánh tốc độ
+```
 
 | Hình | File |
 |---|---|
@@ -80,7 +99,7 @@ Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc` và `python doc/sr
 | Bước | Phép tính | Kích thước |
 |---|---|---|
 | Chuẩn hóa (`norm=sub`, mặc định) | trừ trung bình theo thời gian của mỗi (RX, anten, subcarrier); chia một std cho mỗi (mẫu, RX) | (B, R·A, S, T) |
-| Chuẩn hóa (`norm=none`) | giữ nguyên đầu vào của loader; UT-HAR + `--ut_har_norm=minmax_train` là min-max toàn cục theo tập train, giống AMCS-TCN | (B, R·A, S, T) |
+| Chuẩn hóa (`norm=none`) | giữ nguyên đầu vào của loader: min-max toàn cục theo tập train, giống AMCS-TCN (UT-HAR: `--ut_har_norm=minmax_train`; SSHAR: `--sshar_norm=minmax_train`, min/max của tập train của fold) | (B, R·A, S, T) |
 | Cắt khoảnh khắc | `unfold(W, W/2)` | (B, R·A, S, K, W) |
 | Khối 1 | Conv1d ×3 (BN, GELU) → flat4 → Linear → Linear(D, D), cho mỗi (RX, anten, subcarrier, khoảnh khắc) | (B, R, A, K, S, D) |
 | Gộp anten | Linear(A·D → D) trên các anten của cùng (RX, subcarrier); A = 1 thì là đồng nhất | (B, R, K, S, D) |
@@ -89,6 +108,10 @@ Hình (vẽ lại bằng `python doc/src/draw_v6_figs.py doc` và `python doc/sr
 | Gộp hai nhánh | Linear(2D → D)([h ‖ a]); khi train, h = 0 với xác suất 0.5 (modality dropout) | (B, K, D) |
 | Khối 3 | Transformer theo thời gian, bias có dấu b[i − j], CLS | (B, D) |
 | Phân loại | LayerNorm → Dropout → Linear | (B, C) |
+
+**Nhánh tốc độ không có tham số trước Linear.** Phổ trung bình theo lớp trên room_02 (tính đúng như nhánh này, `doc/src/data/speed_spectra_room02.json`): lớp tĩnh có phổ phẳng; các lớp có chuyển động dồn năng lượng về tần số thấp; chạy cao hơn đi ở 41–90 Hz và thấp hơn ở 9–38 Hz. Mọi lớp có một đỉnh nhỏ tại 50 Hz (có thể là nhiễu phần cứng / điện lưới), không mang thông tin lớp.
+
+**Bias Khối 3 học được** (ESP, cả 5 fold): đỉnh ở offset tương lai 4–10 khoảnh khắc (0.6–1.6 s sau), quá khứ gần bị hạ trọng số (khoảng −0.5 đến −1.3); mỗi head có tầm nhìn khác nhau. Chênh bias Δ đổi trọng số attention khoảng e^Δ lần (head 1, fold 0: +1.9 ở offset −5, khoảng −1.0 ở +1, tức khoảng 18 lần). Bias của Khối 2 thì rất nhỏ: Khối 2 chọn kênh chủ yếu theo nội dung.
 
 ## 5. Quan hệ với v5
 
@@ -114,6 +137,9 @@ Mỗi biến thể chỉ đổi một yếu tố so với `full`.
 | `sym_bias` | bias Khối 3 đối xứng b[\|i − j\|] |
 | `no_overlap` / `no_win` | chỉ SSHAR: stride = W / một khoảnh khắc là cả chuỗi; Khối 3 giữ 6 lớp |
 | `nonorm` | chỉ UT-HAR: min-max toàn cục theo tập train, giống AMCS-TCN |
+| `minmax` | chỉ SSHAR: min-max toàn cục theo tập train của fold, giống AMCS-TCN (`--norm=none --sshar_norm=minmax_train`) |
+
+Trên Kaggle (`kaggle_cells.txt`), SSHAR chạy một danh sách fold trong một phiên: `SSHAR_CASES = [0, 1, 2]` (tối đa 3 fold, khoảng 9 h).
 
 ## 7. File kết quả do `analyze` ghi
 
