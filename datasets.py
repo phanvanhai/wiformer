@@ -657,6 +657,16 @@ class _SSHARDatasetBase(Dataset):
             # x = x[:, :, INTEL_30_INDICES, :]
 
         # --------------------------------------------------
+        # Per-sample normalisation (norm_type="sample"): same formula as WiFormer v6 --norm=sub
+        # (models/wiformer_v6.py, preprocess), on (rx, ant, sub, T) before the 2d / 3d reshape:
+        # minus the time mean of every (rx, ant, sub), / one std per (rx, ant) over (sub, T), ddof=1, + 1e-6
+        # --------------------------------------------------
+        if self.normalize and self.norm_type == "sample":
+            x = x - x.mean(axis=-1, keepdims=True)
+            std = x.reshape(x.shape[0], x.shape[1], -1).std(axis=-1, ddof=1)
+            x = x / (std[:, :, None, None] + 1e-6)
+
+        # --------------------------------------------------
         # Shape
         # --------------------------------------------------
         if self.shape_option == "2d":
@@ -707,6 +717,8 @@ class _SSHARDatasetBase(Dataset):
                 if self.data_min is None or self.data_max is None:
                     raise ValueError("data_min / data_max (train split) required for minmax_train")
                 x = (x - self.data_min) / (self.data_max - self.data_min)
+            elif self.norm_type == "sample":
+                pass                                  # already applied before the reshape
             else:
                 raise ValueError(
                     f"Unknown norm_type {self.norm_type}"
@@ -1212,12 +1224,16 @@ def load_dataset(
         )
 
         mean = std = data_min = data_max = None
+        # train statistics always on the raw (un-pooled) signal: the time pooling of target_time
+        # (BiMamba) is applied after the normalisation, so every model sees the same normalised data
+        # (identical to before when target_time is None). norm_type="sample" needs no statistics.
+        stats_common = dict(common, target_time=None)
         if normalize and norm_type == "zscore":
             # mean/std from the TRAIN split only
-            mean, std = compute_sshar_mean_std(cls(split="train", normalize=False, **common))
+            mean, std = compute_sshar_mean_std(cls(split="train", normalize=False, **stats_common))
         if normalize and norm_type == "minmax_train":
             # one global min / max over the TRAIN split only (as AMCS-TCN 'minmax')
-            data_min, data_max = compute_sshar_min_max(cls(split="train", normalize=False, **common))
+            data_min, data_max = compute_sshar_min_max(cls(split="train", normalize=False, **stats_common))
 
         def make(split):
             return cls(

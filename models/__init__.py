@@ -24,6 +24,7 @@ SUPPORTED_MODELS = [
     "wiformer_v4",
     "wiformer_v5",
     "wiformer_v6",
+    "bimamba",
 ]
 
 
@@ -103,6 +104,15 @@ def get_model(model_name, input_shape, num_classes, **kwargs):
 
     if model_name == "wiformer_v6":
         return WiFormerV6(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "bimamba":
+        # lazy import: needs mamba_ssm (CUDA); the other models run without it
+        from .bimamba import BiMamba
+        return BiMamba(
             input_shape=input_shape,
             num_classes=num_classes,
             **kwargs,

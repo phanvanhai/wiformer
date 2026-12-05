@@ -99,6 +99,7 @@ def parse_args():
             "wiformer_v4",
             "wiformer_v5",
             "wiformer_v6",
+            "bimamba",
         ],
         help="Model name",
     )
@@ -421,11 +422,13 @@ def parse_args():
                         help="UT_HAR input scaling of the loader: minmax_sample = per-sample min-max "
                              "(default); minmax_train = one global min / max of the TRAIN split applied "
                              "to every split (same input as AMCS-TCN 'minmax')")
-    parser.add_argument("--sshar_norm", type=str, default="zscore", choices=["zscore", "minmax_train"],
+    parser.add_argument("--sshar_norm", type=str, default="zscore", choices=["zscore", "minmax_train", "sample"],
                         help="SSHAR input scaling of the loader: zscore = one global mean / std of the TRAIN "
                              "split (default); minmax_train = one global min / max of the TRAIN split applied "
-                             "to every split (same input as AMCS-TCN 'minmax'). WiFormer v4-v6 skip the loader "
-                             "scaling unless --norm=none")
+                             "to every split (same input as AMCS-TCN 'minmax'); sample = per-sample "
+                             "normalisation, same formula as WiFormer v6 --norm=sub (minus the time mean of every "
+                             "(rx, ant, sub), / one std per (rx, ant)), for the baselines. WiFormer v4-v6 skip the "
+                             "loader scaling unless --norm=none")
 
     parser.add_argument(
             "--case_split",
@@ -564,6 +567,15 @@ def main():
         if args.model in ("wiformer_v4", "wiformer_v5", "wiformer_v6") and args.norm == "sub":
             raise ValueError("--sshar_norm=minmax_train needs --norm=none (the per-sample norm would cancel it)")
         dataset_kwargs["norm_type"] = "minmax_train"
+    if args.dataset.startswith("sshar") and args.sshar_norm == "sample":
+        # per-sample normalisation in the loader = WiFormer v6 --norm=sub; WiFormer models have their own
+        if args.model.startswith("wiformer"):
+            raise ValueError("--sshar_norm=sample is for the baselines; WiFormer normalises every sample itself "
+                             "(--norm=sub)")
+        dataset_kwargs["norm_type"] = "sample"
+    if args.model == "bimamba":
+        # BiMamba reads 250 time steps: adaptive max pool in the loader, after the normalisation
+        dataset_kwargs["target_time"] = 250
     if args.model in ("wiformer_v4", "wiformer_v5", "wiformer_v6") and args.dataset.startswith("sshar") and args.norm == "sub":
         # WiFormer v4 normalises every sample itself (mean per (rx, sub), std per rx),
         # which cancels any global z-score -> skip the dataset's mean/std pass.
