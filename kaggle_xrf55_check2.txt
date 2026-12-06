@@ -1,0 +1,126 @@
+############################################################################
+# KAGGLE - X0b: kiểm tra thêm dữ liệu XRF55 (Wi-Fi), CHỈ ĐỌC, 1 ô code
+# Sau X0: (A) file trùng tên giữa cảnh 1 và cảnh 2-4 có giống nhau không; (B) giá trị 0 nằm ở đâu;
+# (C) thứ tự 270 kênh: (RX, anten, sub) như Q&A hay (RX, sub, anten); (D) tốc độ đọc song song.
+#
+# Settings: không cần GPU, không cần Internet. Add Input: CẢ HAI dataset xrfdataset/xrf55 và whisperyi/xrf55-2.
+# Save Version -> Save & Run All (~10 phút). Output: xrf55_check2.zip (report.txt, corr_mean.npy)
+############################################################################
+
+# ============================== CELL 1 ==============================
+XRF_ROOTS = ['/kaggle/input/datasets/xrfdataset/xrf55', '/kaggle/input/datasets/whisperyi/xrf55-2']
+BODY14    = list(range(31, 45))
+N_CORR    = 120          # số file cảnh 1 để tính tương quan / thống kê số 0
+N_PAR     = 400          # số file để đo tốc độ đọc song song
+WORKERS   = 16
+
+import os, re, time, random, shutil
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import numpy as np
+
+T0 = time.time()
+OUT = Path('/kaggle/working/xrf55_check2'); OUT.mkdir(parents=True, exist_ok=True)
+LOG = open(OUT / 'report.txt', 'w', encoding='utf-8')
+def log(*a):
+    s = ' '.join(str(x) for x in a); print(s, flush=True); LOG.write(s + '\n'); LOG.flush()
+
+PAT = re.compile(r'^(\d+)_(\d+)_(\d+)\.npy$')
+files = {}                                   # (scene, person, action, rep) -> path
+for r in XRF_ROOTS:
+    for dirpath, _, fns in os.walk(r):
+        if Path(dirpath).name != 'WiFi':
+            continue
+        scene = int(re.search(r'Scene(\d)', dirpath).group(1))     # Scene1, Scene1_part2 -> 1; Scene2..4
+        for f in fns:
+            m = PAT.match(f)
+            if m:
+                files[(scene, *map(int, m.groups()))] = os.path.join(dirpath, f)
+log(f'{len(files)} file Wi-Fi; theo cảnh:',
+    {s: len({k[1] for k in files if k[0] == s}) for s in (1, 2, 3, 4)}, 'người')
+for s in (2, 3, 4):
+    log(f'  cảnh {s}: người {sorted({k[1] for k in files if k[0] == s})}')
+random.seed(0)
+
+# ---- (A) cùng tên file ở cảnh 1 và cảnh k: giống hệt hay khác?
+log('\n=== (A) Cùng (người, hành động, lần lặp) ở cảnh 1 và cảnh 2-4 ===')
+for s in (2, 3, 4):
+    for p in sorted({k[1] for k in files if k[0] == s}):
+        if (1, p, 31, 1) not in files:
+            log(f'  cảnh {s}, người {p}: không có ở cảnh 1'); continue
+        same, diffs, cors = 0, [], []
+        both = [(a, k) for a in BODY14 for k in range(1, 21) if (1, p, a, k) in files and (s, p, a, k) in files]
+        for a, k in random.sample(both, min(6, len(both))):
+            x1, xs = np.load(files[(1, p, a, k)]), np.load(files[(s, p, a, k)])
+            same += int(np.array_equal(x1, xs))
+            diffs.append(float(np.abs(x1 - xs).max()))
+            cors.append(float(np.corrcoef(x1.mean(0), xs.mean(0))[0, 1]))
+        log(f'  cảnh {s}, người {p}: giống hệt {same}/6 | max|diff| {np.round(diffs, 2).tolist()} | '
+            f'tương quan biên độ TB theo thời gian {np.round(cors, 2).tolist()} | '
+            f'mức TB cảnh 1 {x1.mean():.2f}, cảnh {s} {xs.mean():.2f}')
+
+# ---- (B) giá trị 0
+log('\n=== (B) Giá trị 0 (cảnh 1, 14 lớp) ===')
+keys = random.sample([k for k in files if k[0] == 1 and k[2] in BODY14], N_CORR)
+X = np.stack([np.load(files[k]) for k in keys])                       # (N, 270, 1000)
+Z = X == 0
+log(f'tỉ lệ số 0: {Z.mean() * 100:.3f} % | file có số 0: {Z.any((1, 2)).mean() * 100:.1f} %')
+col_all = Z.all(1)                                                     # (N, T): cả 270 kênh = 0
+rx_blk = Z.reshape(len(X), 3, 90, -1).all(2)                           # (N, 3, T): cả khối 90 kênh của một RX = 0
+log(f'thời điểm cả 270 kênh = 0: {col_all.mean() * 100:.3f} % | thời điểm cả khối 90 kênh của một RX = 0: '
+    f'{rx_blk.mean() * 100:.3f} % (theo RX: {np.round(rx_blk.mean((0, 2)) * 100, 3).tolist()})')
+row_all = Z.all(2)
+log(f'kênh = 0 suốt 1000 điểm: {row_all.mean() * 100:.3f} %')
+iso = Z & ~np.repeat(rx_blk, 90, axis=1)
+log(f'số 0 lẻ (không thuộc khối RX = 0 cả cột): {iso.mean() * 100:.3f} %')
+log(f'số 0 theo vị trí kênh trong khối 90 (TB 3 RX, 10 nhóm 9 kênh): '
+    f'{np.round(Z.reshape(len(X), 3, 10, 9, -1).mean((0, 1, 3, 4)) * 100, 3).tolist()}')
+t_zero = Z.mean((0, 1))
+log(f'số 0 theo thời gian (10 đoạn 100 điểm): {np.round(t_zero.reshape(10, 100).mean(1) * 100, 3).tolist()}')
+
+# ---- (C) thứ tự kênh: tương quan theo thời gian, bỏ các thời điểm có số 0 của RX đó
+log('\n=== (C) Thứ tự kênh ===')
+C = np.zeros((270, 270)); n = 0
+for x, zb in zip(X, rx_blk):
+    keep = ~(x == 0).any(0)                                            # bỏ thời điểm có bất kỳ số 0
+    if keep.sum() < 200:
+        continue
+    c = np.corrcoef(x[:, keep])
+    if np.isfinite(c).all():
+        C += c; n += 1
+C /= max(n, 1)
+np.save(OUT / 'corr_mean.npy', C)
+log(f'tương quan TB trên {n} file')
+lag = [np.mean([C[r * 90 + i, r * 90 + i + d] for r in range(3) for i in range(90 - d)]) for d in range(1, 61)]
+log('tương quan TB theo khoảng cách kênh d trong cùng khối RX (d = 1..60):')
+for d0 in range(0, 60, 10):
+    log('  ' + '  '.join(f'd{d0 + j + 1:>2}={lag[d0 + j]:+.2f}' for j in range(10)))
+def grp(pairs):
+    return float(np.mean([C[i, j] for i, j in pairs]))
+H1_sub = [(r * 90 + a * 30 + s, r * 90 + a * 30 + s + 1) for r in range(3) for a in range(3) for s in range(29)]
+H1_ant = [(r * 90 + a * 30 + s, r * 90 + (a + 1) * 30 + s) for r in range(3) for a in range(2) for s in range(30)]
+H2_sub = [(r * 90 + s * 3 + a, r * 90 + (s + 1) * 3 + a) for r in range(3) for s in range(29) for a in range(3)]
+H2_ant = [(r * 90 + s * 3 + a, r * 90 + s * 3 + a + 1) for r in range(3) for s in range(30) for a in range(2)]
+RX = [(i, i + 90) for i in range(180)]
+log(f'H1 (RX, anten, sub) [Q&A]: subcarrier kề cùng anten {grp(H1_sub):+.3f} | cùng sub, anten kế {grp(H1_ant):+.3f}')
+log(f'H2 (RX, sub, anten)      : subcarrier kề cùng anten {grp(H2_sub):+.3f} | cùng sub, anten kế {grp(H2_ant):+.3f}')
+log(f'RX kế, cùng vị trí: {grp(RX):+.3f}')
+log('góc 12 x 12 của ma trận tương quan TB (kênh 0..11):')
+for i in range(12):
+    log('  ' + ' '.join(f'{C[i, j]:+.2f}' for j in range(12)))
+log('(thứ tự nào cho "subcarrier kề cùng anten" cao hơn rõ rệt thì đó là thứ tự đúng)')
+
+# ---- (D) tốc độ đọc song song
+log('\n=== (D) Tốc độ đọc ===')
+pool = random.sample([k for k in files if k[2] in BODY14 and k not in set(keys)], N_PAR)
+t = time.time()
+with ThreadPoolExecutor(WORKERS) as ex:
+    nb = sum(a.nbytes for a in ex.map(lambda k: np.load(files[k]), pool))
+dt = time.time() - t
+log(f'{WORKERS} luồng: {N_PAR} file trong {dt:.1f} s ({N_PAR / dt:.1f} file/s, {nb / dt / 1e6:.0f} MB/s) -> '
+    f'10,920 file ~ {10920 / (N_PAR / dt) / 60:.1f} phút')
+
+log(f'\nXong sau {(time.time() - T0) / 60:.1f} phút')
+LOG.close()
+print(shutil.make_archive('/kaggle/working/xrf55_check2', 'zip', OUT))
