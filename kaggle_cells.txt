@@ -40,10 +40,10 @@
 #   wo_order    Khối 3 = trung bình các khoảnh khắc
 #   sym_bias    bias Khối 3 đối xứng b[|i-j|]
 #   no_overlap  CHỈ SSHAR: stride = W (K = 15)     no_win   CHỈ SSHAR: một khoảnh khắc = cả chuỗi (K = 1)
-#   nonorm      CHỈ UT_HAR: đầu vào = min-max toàn cục theo train (giống AMCS-TCN), mô hình không
-#               chuẩn hoá theo mẫu (giữ mức biên độ)
+#   nonorm      CHỈ UT_HAR: đầu vào = min-max toàn cục theo train (giống AMCS-TCN), thay cho
+#               chuẩn hoá theo mẫu của loader (giữ mức biên độ)
 #   minmax      CHỈ SSHAR: như nonorm nhưng cho SSHAR (min / max của tập train của fold,
-#               --norm=none --sshar_norm=minmax_train)
+#               --sshar_norm=minmax_train)
 #
 # ------------------------------- EXTRA ----------------------------------
 # Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
@@ -67,7 +67,7 @@ DATA_PATHS = {
 }
 
 REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
-BRANCH     = 'wiformer_v6'
+BRANCH     = 'wiformer_v7'
 MODEL      = 'wiformer_v6'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
@@ -149,7 +149,7 @@ for cfg in sorted(Path(RESULT_BASE).glob('*/config.json')):
     c = json.loads(cfg.read_text())
     flag = 'OK' if c.get('dataset') == DATASET else 'SAI DATASET!'
     print(f'[{flag}] {cfg.parent.name}: dataset={c.get("dataset")} seed={c.get("seed")} '
-          f'class_weights={c.get("class_weights")} k3_layers={c.get("k3_layers")} norm={c.get("norm")}')
+          f'class_weights={c.get("class_weights")} k3_layers={c.get("k3_layers")} sshar_norm={c.get("sshar_norm")} ut_har_norm={c.get("ut_har_norm")}')
 
 # Tổng hợp (kể cả run từ phiên trước)
 for csv in sorted(Path(RESULT_BASE).glob('ablation_*.csv')):

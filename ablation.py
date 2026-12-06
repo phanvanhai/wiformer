@@ -215,6 +215,7 @@ V5_SETS["core"] = V5_SETS["all"]
 # View = RX (antennas of one RX merged per subcarrier); W, K and Block 3 depth from (fs, T).
 # On SSHAR-ESP (1 antenna, W 64, K 30, Block 3 6 layers) v6 = v5: the v5 runs are reused.
 # full = main design; every other variant changes one thing of full.
+# Input normalised by the loader for every variant (main.py default --sshar_norm / --ut_har_norm = sample).
 V6_VARIANTS = {
     "full": ("Full", "WiFormer v6 (view = RX; shape: Conv -> antennas merged -> Block 2; speed: averaged "
                      "Hann spectrum; linear fusion; mod_drop 0.5; sizes from fs, T)", ["--v6_ablation=full"]),
@@ -235,13 +236,13 @@ V6_VARIANTS = {
                    ["--v6_ablation=full", "--stride=64", "--k3_layers=6"]),
     "no_win": ("Window", "SSHAR-ESP: one moment = the whole sequence (W = T = 1000, K = 1), Block 3 6 layers",
                ["--v6_ablation=full", "--window=1000", "--k3_layers=6"]),
-    # UT_HAR only: same input as AMCS-TCN 'minmax' (global train min / max), no normalisation in the model
-    "nonorm": ("Norm", "UT_HAR: input = global train min-max (as AMCS-TCN), no per-sample norm in the model",
-               ["--v6_ablation=full", "--norm=none", "--ut_har_norm=minmax_train"]),
+    # UT_HAR only: same input as AMCS-TCN 'minmax' (global train min / max), instead of the per-sample normalisation of the loader
+    "nonorm": ("Norm", "UT_HAR: input = global train min-max (as AMCS-TCN), instead of the per-sample norm",
+               ["--v6_ablation=full", "--ut_har_norm=minmax_train"]),
     # SSHAR only: same input as AMCS-TCN 'minmax' (global min / max of the train split of the fold), no
-    # per-sample normalisation in the model -> the static level of every channel is kept
-    "minmax": ("Norm", "SSHAR: input = global train min-max (as AMCS-TCN), no per-sample norm in the model",
-               ["--v6_ablation=full", "--norm=none", "--sshar_norm=minmax_train"]),
+    # per-sample normalisation -> the static level of every channel is kept
+    "minmax": ("Norm", "SSHAR: input = global train min-max (as AMCS-TCN), instead of the per-sample norm",
+               ["--v6_ablation=full", "--sshar_norm=minmax_train"]),
 }
 V6_SETS = {"all": list(V6_VARIANTS)}
 V6_SETS["core"] = V6_SETS["all"]

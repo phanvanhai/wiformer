@@ -34,9 +34,9 @@ Channel order is (rx, antenna, sub) row-major; every antenna is used.
 
 Pipeline (R = rx, A = antennas per RX, S = subcarriers, K = n_win, W = window, D = d_model)
 --------
-preprocess : norm="sub"  -> x - mean_t per (rx, ant, sub), / std per (sample, rx, ant)
-             norm="none" -> input as given by the loader (UT_HAR + --ut_har_norm=minmax_train:
-                            global train min-max, as AMCS-TCN)              (B, R*A, S, T)
+input      : normalised by the loader, as for every other model (main.py --sshar_norm / --ut_har_norm;
+             default 'sample' = x - mean_t per (rx, ant, sub), / one std per (sample, rx, ant));
+             reshaped to                                                    (B, R*A, S, T)
 windows    : (B, R*A, S, K, W)
 shape      : Block 1  token = Linear(D, D)(Conv1d x3 -> pool flat4 -> Linear)  per (rx, ant, sub, window)
              antennas token(rx, sub) = Linear(A*D, D)([token(rx, a, sub)]_a)  (A = 1: identity)
@@ -422,7 +422,6 @@ class WiFormerV6(BaseModel):
         activation="gelu",
         norm_first=True,
         ablation="full",
-        norm="sub",
         mod_drop=0.5,
         fusion="linear",
         k3_bias="signed",
@@ -432,8 +431,6 @@ class WiFormerV6(BaseModel):
         super().__init__(input_shape=input_shape, num_classes=num_classes)
         if ablation not in ABLATIONS:
             raise ValueError(f"WiFormerV6: ablation must be one of {ABLATIONS}, got '{ablation}'")
-        if norm not in ("sub", "none"):
-            raise ValueError(f"WiFormerV6: norm must be 'sub' or 'none', got '{norm}'")
         if fusion not in FUSIONS:
             raise ValueError(f"WiFormerV6: fusion must be one of {FUSIONS}, got '{fusion}'")
         if k3_bias not in K3_BIASES:
@@ -442,7 +439,7 @@ class WiFormerV6(BaseModel):
             raise ValueError(f"WiFormerV6: {ablation} has a single branch, fusion must be 'linear'")
         if ablation == "wo_order" and k3_bias != "signed":
             raise ValueError("WiFormerV6: wo_order has no Block 3 bias, k3_bias must be 'signed'")
-        self.ablation, self.norm, self.fusion_type = ablation, norm, fusion
+        self.ablation, self.fusion_type = ablation, fusion
         if ablation in SINGLE_BRANCH:
             mod_drop = 0.0                                                # one branch: nothing to drop
 
@@ -478,7 +475,7 @@ class WiFormerV6(BaseModel):
         dur = f"{window / self.fs:.3f} s" if self.fs else "fs unknown"
         print(f"[WiFormerV6] layout R={self.n_rx} x A={self.n_ant} x S={self.n_sub} | window W={window} ({dur}), "
               f"stride={stride}, K={self.n_win} | Block 2 {k2_layers} layers, Block 3 {k3_layers} layers, "
-              f"D={d_model} | norm={norm}, mod_drop={mod_drop}, fusion={fusion}, k3_bias={k3_bias}, "
+              f"D={d_model} | mod_drop={mod_drop}, fusion={fusion}, k3_bias={k3_bias}, "
               f"k2_bias={k2_bias}, ablation={ablation}")
 
         k2_ff = k2_ff or 4 * d_model
@@ -524,17 +521,8 @@ class WiFormerV6(BaseModel):
                 nn.init.trunc_normal_(blk.cls_token, std=0.02)
 
     def preprocess(self, x):
-        # -> (B, R*A, S, T)
-        B, T = x.shape[0], x.shape[-1]
-        R, A, S = self.n_rx, self.n_ant, self.n_sub
-        x = x.reshape(B, R, A, S, T)
-        if self.norm == "sub":
-            x = x - x.mean(dim=-1, keepdim=True)                          # static level per (rx, ant, sub)
-            # one std per (sample, rx, ant): every antenna has its own gain / noise, normalised before the
-            # antenna merge (identical to one std per (sample, rx) when A = 1, e.g. SSHAR-ESP)
-            std = x.flatten(3).std(dim=-1).view(B, R, A, 1, 1) + 1e-6
-            x = x / std
-        return x.reshape(B, R * A, S, T)
+        # input already normalised by the loader -> (B, R*A, S, T)
+        return x.reshape(x.shape[0], self.n_rx * self.n_ant, self.n_sub, x.shape[-1])
 
     def forward(self, x):
         x = self.preprocess(x)                                            # (B, C = R*A, S, T)

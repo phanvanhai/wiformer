@@ -1,0 +1,180 @@
+############################################################################
+# KAGGLE - X0: kiểm tra dữ liệu XRF55 (Wi-Fi), CHỈ ĐỌC, 1 ô code
+# Thiết kế: doc/thiet_ke_thi_nghiem_q1.md (X0)
+#
+# Settings: không cần GPU, không cần Internet.
+# Add Input: CẢ HAI dataset
+#   https://www.kaggle.com/datasets/xrfdataset/xrf55      (Part 1: cảnh 2-4, 11 người cảnh 1)
+#   https://www.kaggle.com/datasets/whisperyi/xrf55-2     (Part 2: 19 người cảnh 1)
+# Save Version -> Save & Run All. Thời gian: ~5-15 phút.
+#
+# In ra và lưu vào Output (xrf55_check.zip):
+#   1. cây thư mục 2 dataset (3 cấp), nơi có thư mục WiFi
+#   2. chỉ mục mọi file Wi-Fi: tên a_b_c.npy = người_hànhđộng_lầnlặp -> số file theo người, hành động, lần lặp;
+#      người nằm ở thư mục nào (để suy ra cảnh); file trùng giữa 2 dataset; tổ hợp thiếu
+#   3. shape / dtype / min / max / NaN của một số file; hướng mảng (270 x 1000 hay 1000 x 270)
+#   4. tương quan giữa các kênh để xác nhận thứ tự kênh = RX*90 + anten*30 + subcarrier (Q&A của XRF55)
+#   5. thời gian đọc file -> ước lượng thời gian nạp 14 lớp (hành động 31-44) mỗi phiên
+############################################################################
+
+# ============================== CELL 1 ==============================
+XRF_ROOTS = ['/kaggle/input/datasets/xrfdataset/xrf55',       # Part 1
+             '/kaggle/input/datasets/whisperyi/xrf55-2']      # Part 2
+BODY14    = list(range(31, 45))      # 14 hành động Body Motion (31-44)
+N_SAMPLE  = 24                       # số file đọc để xem shape / giá trị
+N_TIMING  = 200                      # số file đọc để đo tốc độ
+
+import os, re, json, time, random, glob, shutil
+from collections import defaultdict, Counter
+from pathlib import Path
+import numpy as np
+
+T0 = time.time()
+OUT = Path('/kaggle/working/xrf55_check'); OUT.mkdir(parents=True, exist_ok=True)
+LOG = open(OUT / 'report.txt', 'w', encoding='utf-8')
+def log(*a):
+    s = ' '.join(str(x) for x in a)
+    print(s, flush=True); LOG.write(s + '\n'); LOG.flush()
+
+# ---- 0. tìm gốc dataset (đường dẫn Kaggle có thể là /kaggle/input/<slug> hoặc /kaggle/input/datasets/<owner>/<slug>)
+roots = []
+for r in XRF_ROOTS:
+    if Path(r).is_dir():
+        roots.append(r); continue
+    slug = Path(r).name
+    alt = [p for p in glob.glob(f'/kaggle/input/**/{slug}', recursive=True) if Path(p).is_dir()]
+    log(f'[warn] không thấy {r}; tìm theo tên {slug!r}: {alt[:3]}')
+    if alt:
+        roots.append(alt[0])
+assert roots, 'Không thấy dataset nào: kiểm tra Add Input'
+log('Gốc dataset:', roots)
+
+# ---- 1. cây thư mục (3 cấp) và các thư mục WiFi
+log('\n=== 1. Cây thư mục (3 cấp, tối đa 15 mục / thư mục) ===')
+for r in roots:
+    log(f'\n[{r}]')
+    for dirpath, dirnames, filenames in os.walk(r):
+        depth = Path(dirpath).relative_to(r).parts
+        if len(depth) > 3:
+            dirnames[:] = []; continue
+        dirnames.sort()
+        ext = Counter(Path(f).suffix for f in filenames)
+        log('  ' * len(depth) + f'{Path(dirpath).name}/  ({len(dirnames)} thư mục, {len(filenames)} file {dict(ext)})')
+        if len(dirnames) > 15:
+            log('  ' * (len(depth) + 1) + f'... {len(dirnames)} thư mục con, đầu: {dirnames[:5]}')
+            dirnames[:] = dirnames[:3]
+
+# ---- 2. chỉ mục file Wi-Fi
+log('\n=== 2. Chỉ mục file Wi-Fi ===')
+PAT = re.compile(r'^(\d+)_(\d+)_(\d+)\.npy$')
+index, bad = [], []
+for r in roots:
+    for dirpath, _, filenames in os.walk(r):
+        if 'wifi' not in dirpath.lower():
+            continue
+        for f in filenames:
+            m = PAT.match(f)
+            if m:
+                p, a, k = map(int, m.groups())
+                index.append(dict(root=Path(r).name, rel=str(Path(dirpath).relative_to(r)), file=f,
+                                  person=p, action=a, rep=k, size=os.path.getsize(os.path.join(dirpath, f))))
+            elif f.endswith(('.npy', '.mat', '.dat')):
+                bad.append(os.path.join(dirpath, f))
+log(f'File Wi-Fi đúng mẫu a_b_c.npy: {len(index)} | file khác mẫu: {len(bad)} {bad[:5]}')
+assert index, 'Không thấy file Wi-Fi a_b_c.npy nào: xem cây thư mục ở trên'
+
+by_root = defaultdict(list)
+for e in index:
+    by_root[e['root']].append(e)
+for rt, es in by_root.items():
+    log(f'\n[{rt}] {len(es)} file, {sum(e["size"] for e in es) / 1e9:.2f} GB, thư mục: {sorted(set(e["rel"] for e in es))}')
+    log(f'  người: {sorted(set(e["person"] for e in es))}')
+    log(f'  hành động: {min(e["action"] for e in es)}..{max(e["action"] for e in es)} '
+        f'({len(set(e["action"] for e in es))}) | lần lặp: {min(e["rep"] for e in es)}..{max(e["rep"] for e in es)}')
+
+# người theo thư mục (để suy ra cảnh)
+log('\nNgười theo thư mục:')
+for rel in sorted(set((e['root'], e['rel']) for e in index)):
+    ps = sorted(set(e['person'] for e in index if (e['root'], e['rel']) == rel))
+    log(f'  {rel[0]}/{rel[1]}: {len(ps)} người {ps}')
+
+# trùng giữa / trong dataset
+key = Counter((e['person'], e['action'], e['rep']) for e in index)
+dup = [k for k, c in key.items() if c > 1]
+log(f'\nTổ hợp (người, hành động, lần lặp) trùng: {len(dup)} {dup[:10]}')
+for k in dup[:5]:
+    log('  ', k, [(e['root'], e['rel'], e['size']) for e in index if (e['person'], e['action'], e['rep']) == k])
+
+# thiếu so với 55 hành động x 20 lần lặp
+log('\nSố file mỗi người (đủ = 1100; 14 lớp = 280):')
+persons = sorted(set(e['person'] for e in index))
+for p in persons:
+    es = [e for e in index if e['person'] == p]
+    n14 = sum(e['action'] in BODY14 for e in es)
+    miss = sorted({(a, k) for a in range(1, 56) for k in range(1, 21)} - {(e['action'], e['rep']) for e in es})
+    log(f'  người {p:2d}: {len(es):4d} file, 14 lớp: {n14:3d}, thiếu {len(miss)}' + (f' vd {miss[:6]}' if miss else ''))
+
+# ---- 3. shape / giá trị
+log('\n=== 3. Shape / dtype / giá trị ===')
+random.seed(0)
+paths = {(e['root'], e['rel'], e['file']): e for e in index}
+def full(e):
+    r = next(x for x in roots if Path(x).name == e['root'])
+    return os.path.join(r, e['rel'], e['file'])
+sample = random.sample(index, min(N_SAMPLE, len(index)))
+shapes, dtypes = Counter(), Counter()
+for e in sample:
+    x = np.load(full(e))
+    shapes[x.shape] += 1; dtypes[str(x.dtype)] += 1
+    xf = x.astype(np.float64)
+    log(f'  {e["root"]}/{e["file"]}: shape {x.shape} {x.dtype} | min {np.nanmin(xf):.4g} max {np.nanmax(xf):.4g} '
+        f'mean {np.nanmean(xf):.4g} | NaN {int(np.isnan(xf).sum())} inf {int(np.isinf(xf).sum())} | '
+        f'complex {np.iscomplexobj(x)}')
+log('shape:', dict(shapes), '| dtype:', dict(dtypes))
+
+# ---- 4. thứ tự kênh: tương quan trung bình theo khoảng cách kênh
+log('\n=== 4. Thứ tự kênh (mong đợi: 270 kênh = RX*90 + anten*30 + subcarrier) ===')
+def to_ct(x):
+    x = np.abs(x).astype(np.float64).squeeze()
+    if x.ndim == 2 and x.shape[0] != 270 and x.shape[1] == 270:
+        x = x.T
+    return x
+cors = defaultdict(list)
+for e in sample[:12]:
+    x = to_ct(np.load(full(e)))
+    if x.shape[0] != 270:
+        log('  bỏ qua, shape', x.shape); continue
+    c = np.corrcoef(x)
+    for name, d, ok in (('subcarrier kề (i, i+1), cùng anten', 1, lambda i: i % 30 < 29),
+                        ('cùng subcarrier, anten kế (i, i+30), cùng RX', 30, lambda i: (i % 90) < 60),
+                        ('cùng subcarrier + anten, RX kế (i, i+90)', 90, lambda i: i < 180),
+                        ('ngẫu nhiên (i, i+47)', 47, lambda i: i < 223)):
+        cors[name].append(np.nanmean([c[i, i + d] for i in range(270 - d) if ok(i)]))
+for k, v in cors.items():
+    log(f'  {k:45s}: tương quan TB {np.mean(v):.3f}')
+log('  (subcarrier kề phải cao nhất; nếu không, thứ tự kênh khác với Q&A)')
+
+# ---- 5. tốc độ đọc
+log('\n=== 5. Tốc độ đọc ===')
+pool = [e for e in index if e['action'] in BODY14]
+timing = random.sample(pool, min(N_TIMING, len(pool)))
+t = time.time(); nbytes = 0
+for e in timing:
+    nbytes += np.load(full(e)).nbytes
+dt = time.time() - t
+rate = len(timing) / dt
+log(f'{len(timing)} file trong {dt:.1f} s ({rate:.1f} file/s, {nbytes / dt / 1e6:.0f} MB/s)')
+log(f'14 lớp: {len(pool)} file -> ước lượng nạp {len(pool) / rate / 60:.1f} phút / phiên (lần đọc đầu, chưa có cache hệ thống)')
+
+# ---- lưu
+import csv
+with open(OUT / 'index.csv', 'w', newline='') as fh:
+    w = csv.DictWriter(fh, fieldnames=list(index[0])); w.writeheader(); w.writerows(index)
+json.dump(dict(roots=roots, n_files=len(index), persons=persons,
+               persons_by_root={rt: sorted(set(e['person'] for e in es)) for rt, es in by_root.items()},
+               shapes={str(k): v for k, v in shapes.items()}, dtypes=dict(dtypes), duplicates=len(dup),
+               read_files_per_s=rate, corr={k: float(np.mean(v)) for k, v in cors.items()}),
+          open(OUT / 'summary.json', 'w'), indent=1)
+log(f'\nXong sau {(time.time() - T0) / 60:.1f} phút')
+LOG.close()
+print(shutil.make_archive('/kaggle/working/xrf55_check', 'zip', OUT))
