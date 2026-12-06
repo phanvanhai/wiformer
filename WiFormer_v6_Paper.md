@@ -1,6 +1,6 @@
 # WiFormer v6: nhận dạng hoạt động bằng CSI WiFi như một chuỗi khoảnh khắc, mỗi khoảnh khắc có hình dạng và tốc độ
 
-*Bản thảo nội bộ, cập nhật 2026-12-03. Quy ước: ô **[chờ]** là kết quả chưa có; câu đánh dấu *(dự kiến)* là nhận xét viết theo kết quả kỳ vọng, phải kiểm tra lại khi có số.*
+*Bản thảo nội bộ, cập nhật 2026-12-06. Quy ước: ô **[chờ]** là kết quả chưa có; câu đánh dấu *(dự kiến)* là nhận xét viết theo kết quả kỳ vọng, phải kiểm tra lại khi có số.*
 
 *Trên SSHAR-ESP (3 RX × 1 anten), v6 trùng hoàn toàn với v5 (cùng khởi tạo, cùng đầu ra ở mọi biến thể), nên mọi kết quả SSHAR của v5 được dùng lại. Trên UT-HAR, v6 khác v5 ở cách đọc dữ liệu (1 RX × 3 anten, gộp anten) và số lớp Khối 3 (suy ra từ K).*
 
@@ -19,7 +19,7 @@ Hai mô tả được gộp tuyến tính theo từng khoảnh khắc, có modal
 - **SSHAR-ESP, chéo người 5 fold** (10 người, 3 RX ESP32, 7 lớp): **92.90 ± 1.78 %** accuracy 6 hành động, 93.79 % macro-F1 7 lớp; hơn baseline tốt nhất (CNN-GRU, 81.81 %) 11.1 điểm và AMCS-TCN 19.1 điểm, cùng giao thức và cùng chuẩn hóa, với ít tham số nhất.
 - **Chuyển phòng** (train `room_02`, test `room_01`, không train lại): 83.2 % với người và phòng đều mới, so với 64.8 % của CNN-GRU, 64.4 % của ResNet1D và 63.0 % của AMCS-TCN.
 - **UT-HAR** (benchmark công khai, chia ngẫu nhiên, 5 seed): WiFormer **97.60 ± 0.28 %**, ngang AMCS-TCN (97.36 %); ResNet1D (98.56 %) và CNN-GRU (98.28 %) cao hơn khoảng 1 điểm nhưng lớn hơn WiFormer 16 và 4 lần, và chính hai mô hình này kém WiFormer 11–13 điểm khi gặp người mới.
-- **Chuẩn hóa:** khi đánh giá chéo người, chuẩn hóa theo mẫu (z-score theo RX) tốt hơn min-max toàn cục ở cả năm kiến trúc (WiFormer +3.9, các baseline +21 đến +36 điểm): mức biên độ tĩnh là "dấu vân tay" của người và vị trí, giúp khi chia ngẫu nhiên nhưng hại khi gặp người mới. WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn.
+- **Chuẩn hóa:** khi đánh giá chéo người, chuẩn hóa theo mẫu (z-score theo RX) tốt hơn min-max toàn cục ở cả bảy kiến trúc (WiFormer +3.9, các baseline +21 đến +53 điểm): mức biên độ tĩnh là "dấu vân tay" của người và vị trí, giúp khi chia ngẫu nhiên nhưng hại khi gặp người mới. WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn.
 - **Ablation** (chéo người): mọi thành phần đều có đóng góp có ý nghĩa thống kê; thứ tự giữa các khoảnh khắc và việc chia khoảnh khắc quan trọng nhất (6–8 điểm).
 
 ---
@@ -190,9 +190,9 @@ Classifier: LayerNorm, Dropout(0.1), Linear(D → C). Loss: cross-entropy.
 
 ### 4.4 Huấn luyện
 
-Giao thức dữ liệu và đánh giá giống nhau cho mọi mô hình. AMCS-TCN giữ công thức huấn luyện của code gốc; các baseline còn lại (CNN-GRU, ResNet1D, BiMamba) dùng đúng công thức của WiFormer, nên khác biệt chỉ còn ở kiến trúc.
+Giao thức dữ liệu và đánh giá giống nhau cho mọi mô hình. AMCS-TCN giữ công thức huấn luyện của code gốc; các baseline còn lại (CNN-GRU, ResNet1D, BiMamba, ViT, THAT) dùng đúng công thức của WiFormer, nên khác biệt chỉ còn ở kiến trúc.
 
-| | WiFormer và CNN-GRU, ResNet1D, BiMamba | AMCS-TCN |
+| | WiFormer và CNN-GRU, ResNet1D, BiMamba, ViT, THAT | AMCS-TCN |
 |---|---|---|
 | Optimizer | Adam, lr 1e-3 | Adam, lr 1e-3 |
 | Lịch lr | warmup 5 epoch + cosine về 0 ở epoch 100 | StepLR(20, 0.5) |
@@ -211,7 +211,8 @@ Con số trong bài gốc của các baseline không được đưa vào bảng 
 - **CNN-GRU** (SenseFi): Conv2d trên lưới (luồng × subcarrier) theo thời gian, rồi GRU.
 - **ResNet1D:** ResNet-18 với Conv1d theo thời gian, mỗi kênh (luồng, subcarrier) là một kênh vào.
 - **BiMamba** (Bidirectional Mamba cho WiFi HAR, code KUSTTHY): Conv1d tách theo nhóm, rồi các cặp lớp Mamba quét xuôi và ngược. Kích thước như code gốc cho UT-HAR (8 lớp); trên SSHAR-ESP 2 lớp, chuỗi pool từ 1000 về 250 bước. Bản cài đặt dùng thư viện mamba_ssm chuẩn, nên mỗi lớp Mamba quét một chiều (code gốc dùng biến thể `bimamba_type="v1"` của Vision Mamba, quét hai chiều trong mỗi lớp).
-- **ViT** (SenseFi) và **THAT** (Li và cộng sự, AAAI 2021): **[chờ]**
+- **ViT** (SenseFi): ma trận CSI (thời gian × kênh) chia thành patch như một ảnh; patch 50 bước × 18 kênh trên UT-HAR (như SenseFi), 50 bước × 14 kênh trên SSHAR-ESP (14 chia hết 56 subcarrier của một RX); 1 khối Transformer, 5 head.
+- **THAT** (Li và cộng sự, AAAI 2021): hai luồng Transformer, luồng thời gian (mã hóa vị trí Gaussian, FFN là CNN đa tỉ lệ) và luồng kênh (mỗi subcarrier là một token), rồi Conv và max pool. Cài lại theo code gốc, đã kiểm tra cho đầu ra trùng code gốc với cùng trọng số; kích thước theo từng bộ dữ liệu (khoảng 10 chiều mỗi head như bản gốc).
 
 Đầu vào của baseline: 3 luồng × subcarrier (SSHAR-ESP: 3 RX × 56; UT-HAR: 3 anten × 30) xếp thành kênh, với hai cách chuẩn hóa như WiFormer (mục 5.3): z-score theo mẫu (cùng công thức với WiFormer) và min-max toàn cục theo tập train.
 
@@ -254,10 +255,10 @@ Trong `no_win` và `no_overlap`, Khối 3 giữ 6 lớp để chỉ cách chia k
 | **WiFormer v6** | z-score theo RX | **92.90 ± 1.78** | **94.66 ± 1.30** | **93.79 ± 1.59** | | 453K | 2.38 G |
 | CNN-GRU | z-score theo RX | 81.81 ± 2.91 | 86.31 ± 2.21 | 84.08 ± 2.56 | 5.8e-82 | 2.00 M | 6.71 G |
 | ResNet1D | z-score theo RX | 80.19 ± 7.06 | 84.86 ± 5.65 | 82.15 ± 6.96 | 2.1e-100 | 5.19 M | 0.29 G |
+| ViT | z-score theo RX | 78.98 ± 4.12 | 84.02 ± 3.37 | 81.59 ± 3.87 | 4.9e-113 | 6.56 M | 1.54 G |
+| THAT | z-score theo RX | 75.31 ± 5.59 | 81.44 ± 4.19 | 78.52 ± 4.70 | 2.1e-143 | 15.0 M | 1.37 G |
 | AMCS-TCN | z-score theo RX | 73.83 ± 5.49 | 80.27 ± 4.23 | 77.23 ± 4.93 | 8.4e-177 | 1.42 M | 0.50 G |
 | BiMamba | z-score theo RX | 71.33 ± 4.16 | 78.48 ± 3.13 | 75.06 ± 3.62 | 4.5e-196 | 653K | 0.10 G |
-| ViT | [chờ] | [chờ] | [chờ] | [chờ] | [chờ] | | |
-| THAT | [chờ] | [chờ] | [chờ] | [chờ] | [chờ] | | |
 
 Với mọi baseline, z-score theo mẫu tốt hơn min-max toàn cục (mục 5.3), nên bảng dùng z-score.
 
@@ -272,7 +273,7 @@ Accuracy 6 hành động theo fold:
 **Nhận xét:**
 - **Cùng chuẩn hóa và cùng công thức huấn luyện, chỉ khác kiến trúc**, WiFormer hơn baseline tốt nhất (CNN-GRU) **11.1 điểm** và AMCS-TCN **19.1 điểm**; mọi chênh lệch đều có ý nghĩa thống kê (p < 1e-80). Số mẫu chỉ WiFormer đúng / chỉ baseline đúng: 681 / 149 với CNN-GRU, 754 / 144 với ResNet1D.
 - WiFormer cũng ổn định nhất giữa các người: độ lệch chuẩn giữa các fold 1.78, so với 2.91–7.06 của các baseline.
-- WiFormer ít tham số nhất (453K): ít hơn CNN-GRU 4.4 lần, ResNet1D 11 lần.
+- WiFormer ít tham số nhất (453K): ít hơn CNN-GRU 4.4 lần, ResNet1D 11 lần, THAT 33 lần. Mô hình lớn hơn không tổng quát tốt hơn sang người mới: THAT (15 M) kém CNN-GRU (2 M) 6.5 điểm.
 - **Khoảng cách lớn nhất nằm ở các hành động tại chỗ** (recall AMCS-TCN → WiFormer): ngồi 63.7 → 91.6, đứng 61.0 → 95.1, cúi 80.8 → 98.6, ngã 84.0 → 97.6, đi 82.4 → 98.2, chạy 71.1 → 76.1, tĩnh 99.6 → 99.9.
 - Lớp chạy chỉ tăng 5 điểm: với người 10, cả hai mô hình chỉ nhận đúng 8.8 % mẫu chạy, và 71 % số mẫu chạy WiFormer sai thì AMCS-TCN cũng sai — bằng chứng độc lập rằng lỗi chạy → đi đến từ dữ liệu (mục 5.6).
 - **Chi phí:** so với AMCS-TCN, WiFormer ít tham số hơn khoảng 3 lần nhưng nhiều MACs hơn khoảng 4.8 lần (Conv chạy trên từng kênh và khoảnh khắc); CNN-GRU tốn MACs nhất (6.71 G). Độ trễ CPU, batch 1: WiFormer ~250 ms, AMCS-TCN ~286 ms.
@@ -288,16 +289,16 @@ Cùng split SenseFi, cùng đầu vào min-max toàn cục theo tập train, cù
 | **WiFormer v6** | 97.40 | 97.80 | 97.20 | 97.60 | 98.00 | 97.60 ± 0.28 | 96.49 ± 0.50 | **314K** | 0.30 G |
 | WiFormer v6, không class weight | 98.20 | 96.40 | 97.20 | 98.20 | 97.60 | 97.52 ± 0.68 | 96.28 ± 1.07 | 314K | 0.30 G |
 | AMCS-TCN | 97.20 | 97.20 | 98.00 | 97.00 | 97.40 | 97.36 ± 0.34 | 95.88 ± 0.41 | 487K | 0.07 G |
+| THAT | 98.00 | 95.40 | 97.20 | 97.20 | 98.20 | 97.20 ± 0.99 | 96.02 ± 1.31 | 1.89 M | 0.28 G |
+| ViT | 94.80 | 95.60 | 94.80 | 94.80 | 94.20 | 94.84 ± 0.45 | 93.38 ± 0.73 | 10.6 M | 0.28 G |
 | BiMamba | 95.60 | 96.80 | 97.00 | 85.80 | 96.40 | 94.32 ± 4.29 | 92.82 ± 4.49 | 596K | 0.11 G |
-| ViT | [chờ] | | | | | | | | |
-| THAT | [chờ] | | | | | | | | |
 
 BiMamba, seed 2024: huấn luyện phân kỳ ở epoch 19 (accuracy train rơi về khoảng 30 % và không hồi lại), checkpoint tốt nhất là epoch 18; bốn seed còn lại trung bình 96.45 %.
 
 Bài gốc của AMCS-TCN báo 98.72 % trên dataset riêng 10 lớp, chia ngẫu nhiên 80/20; bài gốc của BiMamba báo khoảng 99 % trên UT-HAR với tập val và test gộp làm một, dùng cả để theo dõi huấn luyện lẫn để báo cáo. Vì khác giao thức nên không so trực tiếp được. **[chờ: kết quả chạy lại BiMamba theo giao thức của code gốc]**
 
 **Nhận xét:**
-- **Trên split ngẫu nhiên, mọi mô hình mạnh đều nằm trong khoảng 1 điểm** (97.4–98.6 %). ResNet1D và CNN-GRU cao hơn WiFormer 0.96 và 0.68 điểm (Welch t-test p ≈ 0.001 và 0.005), nhưng lớn hơn WiFormer 16 và 4 lần về tham số.
+- **Trên split ngẫu nhiên, các mô hình mạnh đều nằm trong khoảng 1.4 điểm** (97.2–98.6 %). ResNet1D và CNN-GRU cao hơn WiFormer 0.96 và 0.68 điểm (Welch t-test p ≈ 0.001 và 0.005), nhưng lớn hơn WiFormer 16 và 4 lần về tham số.
 - **Thứ hạng đảo ngược khi gặp người mới:** trên SSHAR-ESP chéo người, chính ResNet1D và CNN-GRU kém WiFormer 12.7 và 11.1 điểm (mục 5.1), và kém 18–19 điểm khi đổi phòng (mục 5.8). Mô hình lớn khớp tốt split ngẫu nhiên, nơi cùng người và cùng bản ghi có ở cả train lẫn test, nhưng không tổng quát sang người mới.
 - So với AMCS-TCN, WiFormer v6 **ngang và nhỉnh hơn**: accuracy 97.60 ± 0.28 so với 97.36 ± 0.34, macro-F1 96.49 ± 0.50 so với 95.88 ± 0.41, cao hơn ở 4/5 seed, với ít hơn 1/3 tham số. Chênh lệch chưa có ý nghĩa thống kê (Welch t-test: accuracy p ≈ 0.3, macro-F1 p ≈ 0.1), nên kết luận đúng là "ngang".
 - Class weight gần như không đổi kết quả của WiFormer (97.60 so với 97.52 khi không dùng) nhưng làm dao động giữa các seed nhỏ hơn (0.28 so với 0.68).
@@ -322,6 +323,10 @@ Hai cách chuẩn hóa được thử trên **mọi** kiến trúc và **cả ha
 | ResNet1D | Z-score theo luồng | 80.19 ± 7.06 | 82.15 ± 6.96 | 90.80 ± 1.17 | 86.43 ± 1.52 |
 | BiMamba | Min-max toàn cục | 44.10 ± 11.56 | 49.59 ± 11.22 | 94.32 ± 4.29 | 92.82 ± 4.49 |
 | BiMamba | Z-score theo luồng | 71.33 ± 4.16 | 75.06 ± 3.62 | 85.00 ± 1.98 | 78.86 ± 2.17 |
+| ViT | Min-max toàn cục | 26.10 ± 18.05 | 27.38 ± 15.35 | 94.84 ± 0.45 | 93.38 ± 0.73 |
+| ViT | Z-score theo luồng | 78.98 ± 4.12 | 81.59 ± 3.87 | 84.60 ± 1.00 | 81.24 ± 1.20 |
+| THAT | Min-max toàn cục | 45.27 ± 10.62 | 49.02 ± 10.84 | 97.20 ± 0.99 | 96.02 ± 1.31 |
+| THAT | Z-score theo luồng | 75.31 ± 5.59 | 78.52 ± 4.70 | 89.72 ± 0.61 | 84.45 ± 0.65 |
 
 SSHAR-ESP: 5 fold, không class weight. UT-HAR: 5 seed, mọi ô dùng class weight `[1, 1, 0.8, 1, 0.8, 1.5, 2]`.
 
@@ -334,14 +339,14 @@ WiFormer theo fold (F0 – F4):
 
 **Nhận xét:**
 - **Với AMCS-TCN, z-score theo mẫu hơn min-max 21.2 điểm.** Min-max giữ mức biên độ tuyệt đối của từng kênh — "dấu vân tay" của người và vị trí — nên không tổng quát sang người mới.
-- **Các baseline khác cho cùng kết luận, còn mạnh hơn:** chuyển từ z-score sang min-max, CNN-GRU giảm 36.1 điểm, BiMamba 27.2, ResNet1D 22.3; với min-max, cả ba chỉ còn 44–58 %.
-- **Với WiFormer, z-score cũng tốt hơn, nhưng mức chênh nhỏ hơn nhiều: 3.9 điểm** (92.90 so với 89.02; 322 mẫu hành động chỉ z-score đúng, 136 chỉ min-max đúng, McNemar p ≈ 2e-18). Ưu thế của chuẩn hóa theo mẫu vì vậy là thuộc tính của giao thức chéo người, đúng ở cả năm kiến trúc; đồng thời WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn (−3.9 so với −21 đến −36 điểm). Với min-max, WiFormer (89.0 %) hơn baseline tốt nhất (ResNet1D, 57.9 %) 31 điểm.
+- **Các baseline khác cho cùng kết luận, còn mạnh hơn:** chuyển từ z-score sang min-max, ViT giảm 52.9 điểm, CNN-GRU 36.1, THAT 30.0, BiMamba 27.2, ResNet1D 22.3; với min-max, các baseline chỉ còn 26–58 %. ViT (6.6 M tham số) sụp mạnh nhất, fold 0 chỉ còn 21 %: mô hình càng lớn càng dễ học thuộc mức biên độ tĩnh của người train.
+- **Với WiFormer, z-score cũng tốt hơn, nhưng mức chênh nhỏ hơn nhiều: 3.9 điểm** (92.90 so với 89.02; 322 mẫu hành động chỉ z-score đúng, 136 chỉ min-max đúng, McNemar p ≈ 2e-18). Ưu thế của chuẩn hóa theo mẫu vì vậy là thuộc tính của giao thức chéo người, đúng ở cả bảy kiến trúc; đồng thời WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn (−3.9 so với −21 đến −53 điểm). Với min-max, WiFormer (89.0 %) hơn baseline tốt nhất (ResNet1D, 57.9 %) 31 điểm.
 - **Min-max làm kết quả kém ổn định giữa các người:** độ lệch chuẩn giữa các fold tăng từ 1.78 lên 5.22. Mức giảm tập trung ở fold 0 (−11.4) và fold 4 (−5.9), còn fold 1–3 gần như không đổi: mức biên độ tĩnh chỉ hại khi người test khác xa người train.
 - Recall giảm ở các hành động tại chỗ (ngồi 91.6 → 86.2, đứng 95.1 → 87.4, ngã 97.6 → 92.8) và ở lớp đi (98.2 → 93.8); lớp chạy gần như không đổi (76.1 → 77.1).
 - Một lý do WiFormer ít bị ảnh hưởng: nhánh tốc độ trừ trung bình của từng khoảnh khắc trước khi tính phổ, nên không thấy mức biên độ tĩnh; với min-max, chỉ nhánh tốc độ vẫn đạt trung bình 88.8 % (7 lớp).
 - Bằng chứng bổ sung: thêm trực tiếp mức biên độ của từng kênh vào WiFormer (biến thể `full_level`, fold 0) làm accuracy giảm từ 91.67 xuống 73.75.
 - Chia **một** độ lệch chuẩn cho mỗi luồng RX–anten tốt hơn chia riêng từng subcarrier (+3.6 điểm với AMCS-TCN, p ≈ 5e-7): độ mạnh tương đối giữa các subcarrier có ích.
-- **Đối chiếu với UT-HAR:** trên split ngẫu nhiên, chính mức biên độ tĩnh lại là thông tin mạnh nhất: bỏ nó (z-score) làm mọi mô hình giảm, AMCS-TCN 23.8 điểm, BiMamba 9.3, WiFormer 8.4, ResNet1D 7.8, CNN-GRU 6.1. Khi người test đã có trong tập train, mức biên độ tĩnh là lối tắt nhận người và vị trí. Với z-score, WiFormer hơn AMCS-TCN 15.6 điểm và BiMamba 4.2 điểm, nhưng kém CNN-GRU 3.0 và ResNet1D 1.6 điểm. Hai giao thức cho kết luận ngược nhau về chuẩn hóa; vì vậy chúng tôi dùng min-max cho UT-HAR (để cùng protocol với baseline) và z-score theo RX cho mọi thí nghiệm chéo người, kể cả ablation.
+- **Đối chiếu với UT-HAR:** trên split ngẫu nhiên, chính mức biên độ tĩnh lại là thông tin mạnh nhất: bỏ nó (z-score) làm mọi mô hình giảm, AMCS-TCN 23.8 điểm, ViT 10.2, BiMamba 9.3, WiFormer 8.4, ResNet1D 7.8, THAT 7.5, CNN-GRU 6.1. Khi người test đã có trong tập train, mức biên độ tĩnh là lối tắt nhận người và vị trí. Với z-score, WiFormer hơn AMCS-TCN 15.6 điểm, ViT 4.6 và BiMamba 4.2 điểm, ngang THAT (−0.5), kém CNN-GRU 3.0 và ResNet1D 1.6 điểm. Hai giao thức cho kết luận ngược nhau về chuẩn hóa; vì vậy chúng tôi dùng min-max cho UT-HAR (để cùng protocol với baseline) và z-score theo RX cho mọi thí nghiệm chéo người, kể cả ablation.
 
 ### 5.4 Ablation
 
@@ -528,7 +533,7 @@ Mọi mô hình dùng z-score theo RX. Với min-max, các baseline sụp khi đ
 WiFormer v6 mô hình hóa một hoạt động như một chuỗi khoảnh khắc ngắn. Trong mỗi khoảnh khắc, mô hình tách thông tin riêng của từng kênh (hình dạng: Conv trên từng kênh, gộp anten của cùng RX, attention có chọn lọc trên các kênh) khỏi thông tin chung của mọi kênh (tốc độ: phổ biên độ ngắn hạn trung bình). Hai nguồn được gộp tuyến tính với modality dropout, rồi đọc theo thứ tự bằng Transformer thời gian với bias có dấu. Kích thước được suy ra từ tần số lấy mẫu và độ dài chuỗi.
 
 - **Trên benchmark công khai UT-HAR** (chia ngẫu nhiên), WiFormer v6 đạt **97.60 %**, ngang AMCS-TCN (97.36 %) và cách ResNet1D / CNN-GRU khoảng 1 điểm với ít hơn 16 / 4 lần tham số; cách đọc dữ liệu đúng phần cứng (góc nhìn là RX) là yếu tố quyết định.
-- **Trên dữ liệu tự thu SSHAR-ESP, chéo người 5 fold**, WiFormer đạt **92.90 %** accuracy 6 hành động, hơn baseline tốt nhất (CNN-GRU) 11.1 điểm và AMCS-TCN 19.1 điểm khi cùng chuẩn hóa và cùng công thức huấn luyện. Chuẩn hóa theo mẫu tốt hơn min-max toàn cục ở cả năm kiến trúc; với min-max, WiFormer vẫn đạt 89.0 %, còn các baseline chỉ 44–58 %.
+- **Trên dữ liệu tự thu SSHAR-ESP, chéo người 5 fold**, WiFormer đạt **92.90 %** accuracy 6 hành động, hơn baseline tốt nhất (CNN-GRU) 11.1 điểm và AMCS-TCN 19.1 điểm khi cùng chuẩn hóa và cùng công thức huấn luyện. Chuẩn hóa theo mẫu tốt hơn min-max toàn cục ở cả bảy kiến trúc; với min-max, WiFormer vẫn đạt 89.0 %, còn các baseline chỉ 26–58 %.
 - **Ablation** cho thấy mọi thành phần đều có đóng góp, và mỗi thành phần sửa đúng nhóm lỗi nó nhắm tới: cấu trúc thời gian cho ngồi ↔ đứng, gộp kênh có chọn lọc cho ngã ↔ ngồi, nhánh tốc độ cho đi ↔ chạy.
 - **Khi đổi phòng** không train lại, WiFormer đạt 83.2 % với người và phòng đều mới, hơn baseline tốt nhất (CNN-GRU, 64.8 %) 18.4 điểm.
 
@@ -562,6 +567,8 @@ Baseline (Kaggle, 100 epoch), tham số và thời gian train trung bình mỗi 
 | CNN-GRU | 1,996,167 | ~1.3 h | 1,308,039 | ~11 phút |
 | ResNet1D | 5,194,759 | ~0.2 h | 5,124,871 | ~4 phút |
 | BiMamba | 652,687 | ~0.4 h | 596,257 | ~17 phút |
+| ViT | 6,555,507 | ~0.5 h | 10,575,007 | ~5 phút |
+| THAT | 15,036,027 | ~1.0 h | 1,889,511 | ~22 phút |
 
 ## Phụ lục B. Tái lập
 
