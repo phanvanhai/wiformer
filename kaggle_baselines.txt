@@ -1,22 +1,26 @@
 ############################################################################
-# KAGGLE - Baselines (CNN-GRU, BiMamba, ResNet1D), SSHAR-ESP chéo người: 2 ô code
+# KAGGLE - Baselines (CNN-GRU, BiMamba, ResNet1D): 2 ô code
 #   CELL 1: cấu hình + lấy code + cài mamba (chỉ sửa phần cấu hình)
 #   CELL 2: chạy + kiểm tra + đóng gói Output (không sửa)
 # Thiết kế: doc/baselines_crossuser_design.md
 #
 # Settings: GPU T4 (hoặc P100), Internet On.
-# Add Input: phanvanhai/cmr-har-room2 (chứa room_02/) và, nếu chạy bimamba, phanvanhai/mamba-ssm-wheel.
+# Add Input: dataset đúng với DATASET (cmr-har-room2 hoặc ut-har) và, nếu chạy bimamba, một dataset chứa
+#   wheel mamba_ssm-*.whl (tự tìm trong /kaggle/input; không có thì tự biên dịch ~50 phút).
 # Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_baselines_<RUN_TAG>.zip
 #
 # Giao thức giống hệt WiFormer v6, truyền tường minh trong lệnh: Adam lr 1e-3, batch 32, 100 epoch,
-#   warmup 5 + cosine, không dừng sớm, checkpoint = val acc cao nhất, seed 42, không class weight.
-# Chuẩn hoá:  zscore = chuẩn hoá theo từng mẫu (--sshar_norm sample, cùng công thức WiFormer --norm sub)
-#             minmax = min-max toàn cục theo tập train của fold (--sshar_norm minmax_train)
-# Thư mục:    results/baselines/sshar_cross_user/<norm>/sshar_esp_user_c<k>_<model>
+#   warmup 5 + cosine, không dừng sớm, checkpoint = val acc cao nhất.
+# Chuẩn hoá:  zscore = chuẩn hoá theo từng mẫu (cùng công thức WiFormer --norm sub)
+#             minmax = min-max toàn cục theo tập train
 #
-# Thời gian ước tính / fold / chuẩn hoá: CNN-GRU ~2.9 h, BiMamba ~1.2 h, ResNet1D ~1.4 h.
-#   Đề xuất mỗi account 1 fold, 2 phiên: phiên 1 MODELS = ['cnn_gru'];  phiên 2 MODELS = ['bimamba', 'resnet1d'].
-#   Chạy fold 0 phiên 1 trước để đo thời gian thật.
+# SSHAR-ESP chéo người: FOLDS 0..4, seed 42, không class weight.
+#   Thư mục: results/baselines/sshar_cross_user/<norm>/sshar_esp_user_c<k>_<model>
+#   ~6 h / fold (3 mô hình, 1 chuẩn hoá) -> mỗi account 1 fold.
+# UT-HAR (split có sẵn), cùng protocol bảng UT của WiFormer / AMCS-TCN: SEEDS 5 seed,
+#   class weight 1,1,0.8,1,0.8,1.5,2 (tự thêm).
+#   Thư mục: results/baselines/ut_har/<norm>/ut_har_<model>_s<seed>
+#
 # Chạy tiếp phiên sau: thêm Output phiên trước làm Input, đặt PREV_RESULTS = thư mục results/baselines
 #   của phiên đó (run đã có test/predictions.csv được bỏ qua).
 # Chạy thử: EXTRA = '--epochs 1'  (nhớ xoá kết quả chạy thử).
@@ -24,14 +28,18 @@
 
 
 # ============================== CELL 1 ==============================
-DATA_ROOT  = '/kaggle/input/datasets/phanvanhai/cmr-har-room2'      # thư mục chứa room_02/
-MAMBA_WHL  = '/kaggle/input/datasets/phanvanhai/mamba-ssm-wheel/mamba_wheel/mamba_ssm-2.3.2.post1-cp313-cp313-linux_x86_64.whl'
+DATA_PATHS = {
+    'sshar_esp': '/kaggle/input/datasets/phanvanhai/cmr-har-room2',   # thư mục chứa room_02/
+    'ut_har':    '/kaggle/input/datasets/phanvanhai/ut-har/UT_HAR',   # chứa data/ và label/
+}
 REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
 BRANCH     = 'baselines'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
-FOLDS        = [0]                        # con của 0..4
-MODELS       = ['cnn_gru']                # con của 'cnn_gru', 'bimamba', 'resnet1d'
+DATASET      = 'ut_har'                   # 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
+FOLDS        = [0]                        # SSHAR: con của 0..4 (UT_HAR bỏ qua)
+SEEDS        = [42, 3407, 1024, 2024, 0]  # UT_HAR: các seed (SSHAR luôn seed 42)
+MODELS       = ['bimamba', 'resnet1d', 'cnn_gru']   # con của 'cnn_gru', 'bimamba', 'resnet1d'
 NORMS        = ['zscore', 'minmax']       # con của 'zscore' (theo mẫu), 'minmax' (theo train)
 MAX_HOURS    = 11                         # không bắt đầu run mới khi phiên đã chạy quá số giờ này
 EXTRA        = ''                         # vd '--epochs 1' để chạy thử
@@ -39,18 +47,27 @@ PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truo
 # -------------------------------------------------------------
 
 ALL_MODELS, ALL_NORMS = ('cnn_gru', 'bimamba', 'resnet1d'), ('zscore', 'minmax')
-assert FOLDS and all(f in range(5) for f in FOLDS), 'FOLDS: các fold trong 0..4'
+assert DATASET in DATA_PATHS, f'DATASET phải là một trong {list(DATA_PATHS)}'
 assert MODELS and all(m in ALL_MODELS for m in MODELS), f'MODELS: con của {ALL_MODELS}'
 assert NORMS and all(n in ALL_NORMS for n in NORMS), f'NORMS: con của {ALL_NORMS}'
-RUN_TAG = 'c' + ''.join(map(str, FOLDS)) + '_' + '-'.join(MODELS) + '_' + '-'.join(NORMS) + ('_test' if EXTRA else '')
-print(f'FOLDS = {FOLDS} | MODELS = {MODELS} | NORMS = {NORMS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
+if DATASET == 'sshar_esp':
+    assert FOLDS and all(f in range(5) for f in FOLDS), 'FOLDS: các fold trong 0..4'
+    RUN_TAG = 'c' + ''.join(map(str, FOLDS))
+else:
+    assert SEEDS, 'SEEDS: ít nhất một seed'
+    RUN_TAG = 'ut_s' + '-'.join(map(str, SEEDS))
+RUN_TAG += '_' + '-'.join(MODELS) + '_' + '-'.join(NORMS) + ('_test' if EXTRA else '')
+print(f'DATASET = {DATASET} | FOLDS = {FOLDS if DATASET == "sshar_esp" else "-"} | '
+      f'SEEDS = {SEEDS if DATASET == "ut_har" else [42]} | MODELS = {MODELS} | NORMS = {NORMS} | '
+      f'EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
 
-import os, subprocess, shutil, shlex, time
+import os, subprocess, shutil, shlex, time, glob
 from pathlib import Path
 T_START = time.time()
 CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
-assert Path(DATA_ROOT, 'room_02').is_dir(), f'Không thấy {DATA_ROOT}/room_02: kiểm tra Add Input'
-print('DATA_ROOT =', DATA_ROOT, sorted(os.listdir(DATA_ROOT)))
+DATA_ROOT = DATA_PATHS[DATASET]
+assert Path(DATA_ROOT).is_dir(), f'Không thấy {DATA_ROOT}: kiểm tra Add Input / DATA_PATHS'
+print('DATA_ROOT =', DATA_ROOT, sorted(os.listdir(DATA_ROOT))[:10])
 
 subprocess.run(['rm', '-rf', CODE_DIR], check=True)
 subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR], check=True)
@@ -58,10 +75,12 @@ subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR
 !pip install -q einops thop timm
 
 if 'bimamba' in MODELS:
-    if os.path.exists(MAMBA_WHL):
-        !pip install -q --no-deps {MAMBA_WHL}
+    whls = sorted(glob.glob('/kaggle/input/**/mamba_ssm*.whl', recursive=True))
+    if whls:
+        print('wheel:', whls[0])
+        !pip install -q --no-deps {whls[0]}
     else:
-        print('Không thấy wheel mamba: tự biên dịch (~50 phút)')
+        print('Không thấy wheel mamba_ssm trong /kaggle/input: tự biên dịch (~50 phút)')
         !pip install -q --no-build-isolation mamba-ssm
     !python -c "from mamba_ssm.modules.mamba_simple import Mamba; print('mamba_ssm OK')"
 
@@ -76,23 +95,29 @@ def run(cmd):
         print(line, end='', flush=True)
     return proc.wait()
 
-RESULT_BASE = f'{OUTPUT}/results/baselines/sshar_cross_user'
+SUB = 'sshar_cross_user' if DATASET == 'sshar_esp' else 'ut_har'
+RESULT_BASE = f'{OUTPUT}/results/baselines/{SUB}'
 os.makedirs(RESULT_BASE, exist_ok=True)
 if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong (có test/predictions.csv) được bỏ qua
     shutil.copytree(PREV_RESULTS, f'{OUTPUT}/results/baselines', dirs_exist_ok=True)
 
-SSHAR_NORM = {'zscore': 'sample', 'minmax': 'minmax_train'}
 TRAIN = ['--epochs', '100', '--batch_size', '32', '--lr', '1e-3', '--optimizer', 'adam', '--weight_decay', '0',
-         '--warmup_epochs', '5', '--scheduler', 'cosineannealinglr', '--patience', '0', '--seed', '42']
+         '--warmup_epochs', '5', '--scheduler', 'cosineannealinglr', '--patience', '0']
+if DATASET == 'sshar_esp':
+    NORM_ARG = {'zscore': ['--sshar_norm', 'sample'], 'minmax': ['--sshar_norm', 'minmax_train']}
+    jobs = [(f'sshar_esp_user_c{f}_{m}', n, m, ['--split_mode', 'user', '--case_split', str(f), '--seed', '42'])
+            for f in FOLDS for n in NORMS for m in MODELS]
+else:
+    NORM_ARG = {'zscore': ['--ut_har_norm', 'sample'], 'minmax': ['--ut_har_norm', 'minmax_train']}
+    jobs = [(f'ut_har_{m}_s{s}', n, m, ['--seed', str(s), '--class_weights=1,1,0.8,1,0.8,1.5,2'])
+            for n in NORMS for m in MODELS for s in SEEDS]
 
 def zip_results():
     z = shutil.make_archive(f'{OUTPUT}/results_baselines_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'baselines')
     print(z, f'{os.path.getsize(z) / 1e6:.1f} MB', flush=True)
 
-jobs = [(f, n, m) for f in FOLDS for n in NORMS for m in MODELS]
 done, failed, skipped = [], [], []
-for fold, norm, model in jobs:
-    name = f'sshar_esp_user_c{fold}_{model}'
+for name, norm, model, split_args in jobs:
     run_dir = Path(RESULT_BASE, norm, name)
     if (run_dir / 'test' / 'predictions.csv').exists():
         print(f'[skip] {norm}/{name}: đã có kết quả', flush=True)
@@ -104,13 +129,13 @@ for fold, norm, model in jobs:
         skipped.append(f'{norm}/{name}')
         continue
     t = time.time()
-    rc = run(['python', '-u', 'main.py', '--dataset', 'sshar_esp', '--model', model, '--data_root', DATA_ROOT,
-              '--split_mode', 'user', '--case_split', str(fold), '--sshar_norm', SSHAR_NORM[norm], *TRAIN,
+    rc = run(['python', '-u', 'main.py', '--dataset', DATASET, '--model', model, '--data_root', DATA_ROOT,
+              *split_args, *NORM_ARG[norm], *TRAIN,
               '--result_root', f'{RESULT_BASE}/{norm}', '--run_dir', name, *shlex.split(EXTRA)])
     ok = rc == 0 and (run_dir / 'test' / 'predictions.csv').exists()
     print(f'[{"done" if ok else "FAILED"}] {norm}/{name}: {(time.time() - t) / 3600:.2f} h', flush=True)
     (done if ok else failed).append(f'{norm}/{name}')
-    zip_results()
+    zip_results()                                        # lưu sau mỗi run, kể cả khi lỗi
 
 print(f'\nTotal time: {(time.time() - T_START) / 3600:.2f} h')
 print('Xong   :', done or '-')
@@ -118,13 +143,13 @@ print('Lỗi    :', failed or '-')
 print('Chưa chạy (hết giờ):', skipped or '-')
 
 # Kiểm tra cấu hình mọi run
-KEYS = ['dataset', 'split_mode', 'case_split', 'sshar_norm', 'model', 'batch_size', 'warmup_epochs', 'scheduler',
-        'patience', 'seed']
+KEYS = ['dataset', 'split_mode', 'case_split', 'sshar_norm', 'ut_har_norm', 'model', 'batch_size', 'warmup_epochs',
+        'scheduler', 'patience', 'seed', 'class_weights']
 for cfg in sorted(Path(RESULT_BASE).glob('*/*/config.json')):
     c = json.loads(cfg.read_text())
     print(f'{cfg.parent.parent.name}/{cfg.parent.name}: ' + ' '.join(f'{k}={c.get(k)}' for k in KEYS))
 
-# Bảng tổng hợp các run có trong phiên này (WiFormer không có ở đây -> chạy summarize_baselines.py ở máy)
-!cd {CODE_DIR} && python summarize_baselines.py --baselines_root {RESULT_BASE} --wiformer_root /nonexistent
+# Bảng tổng hợp các run của phiên này (WiFormer / AMCS không có ở đây -> chạy summarize_baselines.py ở máy)
+!cd {CODE_DIR} && python summarize_baselines.py --dataset {DATASET} --baselines_root {RESULT_BASE} --wiformer_root /nonexistent --amcs_root /nonexistent
 zip_results()
 shutil.rmtree(CODE_DIR, ignore_errors=True)

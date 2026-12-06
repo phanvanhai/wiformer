@@ -246,6 +246,7 @@ class UTHARDataset(Dataset):
         std=None,
         data_min=None,
         data_max=None,
+        shape_option="2d",
     ):
 
         self.root_dir = Path(root_dir)
@@ -256,6 +257,9 @@ class UTHARDataset(Dataset):
         self.std = std
         self.data_min = data_min
         self.data_max = data_max
+        if shape_option not in ("2d", "3d"):
+            raise ValueError(f"UT_HAR shape_option must be '2d' or '3d', got {shape_option!r}")
+        self.shape_option = shape_option              # 2d: (90, T) ; 3d: (3 antennas, 30 sub, T)
 
         self.X = None
         self.y = None
@@ -318,7 +322,15 @@ class UTHARDataset(Dataset):
     # --------------------------------------------------------
     def __getitem__(self, idx):
         x = self.X[idx].copy()
-        if self.normalize:
+        if self.normalize and self.norm_type == "sample":
+            # per-sample normalisation = WiFormer v6 --norm=sub on UT_HAR (1 RX x 3 antennas x 30 sub,
+            # antenna-major): minus the time mean of every (ant, sub), / one std per antenna over (sub, T),
+            # ddof=1, + 1e-6
+            a = x.reshape(3, 30, -1)
+            a = a - a.mean(axis=-1, keepdims=True)
+            std = a.reshape(3, -1).std(axis=-1, ddof=1)
+            x = (a / (std[:, None, None] + 1e-6)).reshape(90, -1)
+        elif self.normalize:
             if self.norm_type == "minmax":
                 xmin = x.min()
                 xmax = x.max()
@@ -346,7 +358,9 @@ class UTHARDataset(Dataset):
                     f"Unknown norm_type {self.norm_type}"
                 )
 
-        x = torch.from_numpy(x).float()
+        if self.shape_option == "3d":
+            x = x.reshape(3, 30, -1)                  # (antenna, sub, T), antenna-major
+        x = torch.from_numpy(np.ascontiguousarray(x)).float()
         y = int(self.y[idx])
 
         return x, y
@@ -1203,6 +1217,7 @@ def load_dataset(
                 std=std,
                 data_min=data_min,
                 data_max=data_max,
+                shape_option=kwargs.get("shape_option", "2d"),
             )
 
     # =======================================================
