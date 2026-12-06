@@ -17,6 +17,7 @@ import glob
 import re
 
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -27,10 +28,10 @@ from torch.utils.data import Dataset
 from torch.utils.data import DataLoader
 
 
-# Every split is train:val:test = 6:2:2 (same as CodeForPaper/benchmark, experiment plan v2).
+# SSHAR splits are train:val:test = 6:2:2 (same as CodeForPaper/benchmark, experiment plan v2).
 # Split modes:
-#   "repeat"    : by repetition index, 6:2:2 (SSHAR and XRF55)
-#   "user"      : cross-user (SSHAR: 6 / 2 / 2 subjects; XRF55: held-out users, rest 3:1)
+#   "repeat"    : by repetition index (SSHAR 6:2:2; XRF55 rep 1-12 / 13-14 / 15-20, see XRF55 below)
+#   "user"      : cross-user 5-fold (SSHAR: 6 / 2 / 2 subjects; XRF55: 18 / 6 / 6 subjects of scene 1)
 #   "position"  : SSHAR only, cross-position: test = positions with
 #                 pos % N_POSITION_CASES == case_split (2 of 8), rest train:val = 3:1
 SPLIT_MODES = ("repeat", "user", "position")
@@ -80,12 +81,7 @@ def sshar_user_split_of(subject_id, user_case=0):
     return "test" if subject_id in test else "val" if subject_id in val else "train"
 
 
-# ---- XRF55: 20 repetitions per (user, action) -> rep 1-12 / 13-16 / 17-20 (6:2:2) ----
-def xrf55_repeat_split_of(rep):
-    return "train" if rep <= 12 else ("val" if rep <= 16 else "test")
-
-
-# ---- Splits with a held-out test part (SSHAR position, XRF55 user) ----
+# ---- Splits with a held-out test part (SSHAR position) ----
 #   test = held-out users/positions; the rest is split train:val = 6:2 (3:1),
 #   stratified by class, with its own fixed seed (identical across runs/models).
 SPLIT_RATIO = (6, 2, 2)
@@ -153,15 +149,6 @@ INTEL_30_INDICES = [
     for sc in INTEL_30_SUBCARRIERS
 ]
 
-USER_CASES = {
-    "xrf55": [
-        list(range(1, 25)),
-        [1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 18, 19, 21, 23, 24, 25, 27, 28, 29, 30],
-        [1, 2, 4, 5, 6, 7, 8, 9, 10, 13, 14, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29],
-        [1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 22, 23, 24, 25, 26, 27, 28, 29],
-        [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 21, 23, 24, 25, 26, 29, 30]
-    ],
-}
 # ============================================================
 # Utility
 # ============================================================
@@ -902,215 +889,161 @@ def compute_sshar_min_max(dataset):
 
 
 # ============================================================
-# XRF55 Dataset (Subset)
+# XRF55 (Wi-Fi modality)
 # ============================================================
-_XRF55_FILE_CACHE = {}
+# Data: the processed .npy release, two Kaggle datasets (xrfdataset/xrf55 = Scene1 [11 subjects] + Scene2..4,
+# whisperyi/xrf55-2 = Scene1_part2 [19 subjects]); only the folders named 'WiFi' are read.
+#   file  <subject>_<action 1..55>_<rep 1..20>.npy, float64 (270, 1000): CSI amplitude, 1 TX -> 3 RX (Intel 5300)
+#         x 3 antennas x 30 subcarriers, 200 Hz x 5 s
+#   scene from the folder name: Scene1, Scene1_part2 -> 1; Scene2..4 -> 2..4
+#   scene 1: subjects 1..30; scenes 2, 3, 4: 3 subjects each, whose IDs are reused from scene 1 (31 is new):
+#            different recordings (checked: no identical file), so a scene-k file is never a scene-1 file
+#   channel order (checked on the data, X0b / X0c): channel = RX*90 + sub*3 + ant, i.e. (RX, sub, ant) - not the
+#            (RX, ant, sub) of the XRF55 Q&A. The loader permutes to (RX, ant, sub) like every other dataset.
+#   zeros (0.027 %, isolated values) are kept.
+# Classes: body14 = the 14 Body Motion actions 31..44 -> 0..13 (main); all55 = actions 1..55 -> 0..54.
+# Splits (scene 1 only for train / val / test):
+#   user   : the 30 subjects in ascending ID, 5 groups of 6 (XRF55_USER_GROUPS). Fold f: test = group f,
+#            val = group (f + 1) % 5, train = the other 18 subjects.
+#   repeat : every subject, rep 1-12 train / 13-14 val / 15-20 test (test = the XRF55 paper's test reps).
+#   scene2 / scene3 / scene4 : every file of that scene (zero-shot evaluation, any split mode).
+# Normalisation (in float32, before the float16 RAM cache):
+#   sample : minus the time mean of every (rx, ant, sub), / one std per (rx, ant) over (sub, T), ddof=1, + 1e-6
+#            (same formula as SSHAR / UT_HAR 'sample')
+#   raw    : CSI amplitude as stored (as the XRF55 code)
+# fs: 200 (as stored) or 100 (mean of every 2 consecutive points, before the normalisation).
+XRF55_N_RX, XRF55_N_SUB, XRF55_N_ANT = 3, 30, 3
+XRF55_FS = 200
+XRF55_CLASS_SETS = {"body14": tuple(range(31, 45)), "all55": tuple(range(1, 56))}
+XRF55_USER_GROUPS = [list(range(6 * g + 1, 6 * g + 7)) for g in range(5)]   # [1..6], [7..12], ..., [25..30]
+XRF55_SCENE_SPLITS = ("scene2", "scene3", "scene4")
+XRF55_NORMS = ("sample", "raw")
+XRF55_READ_THREADS = 16
+
+_XRF55_INDEX = {}
+_XRF55_NAME = re.compile(r"^(\d+)_(\d+)_(\d+)\.npy$")
 
 
-def find_xrf55_wifi_files(root_dir):
-    """
-    Locate XRF55 WiFi .npy files.
+def xrf55_user_folds(fold):
+    """(train, val, test) subject lists of XRF55 cross-user fold `fold` (0..4), scene 1."""
+    n = len(XRF55_USER_GROUPS)
+    if not 0 <= fold < n:
+        raise ValueError(f"XRF55 cross-user: case_split must be in 0..{n - 1}, got {fold}")
+    test, val = XRF55_USER_GROUPS[fold], XRF55_USER_GROUPS[(fold + 1) % n]
+    train = [s for g in XRF55_USER_GROUPS for s in g if s not in test + val]
+    return train, val, test
 
-    1. *.npy directly inside root_dir  (root_dir is the WiFi folder)
-    2. otherwise *.npy inside sub-folders named 'WiFi' (case-insensitive),
-       e.g. root/train_data/WiFi, root/test_data/WiFi.
-       Other modalities (mmWave, RFID, ...) are never included.
-    """
-    root_dir = Path(root_dir)
-    key = str(root_dir.resolve())
-    if key in _XRF55_FILE_CACHE:
-        return _XRF55_FILE_CACHE[key]
 
-    files = sorted(root_dir.glob("*.npy"))
-    if files:
-        print(f"[XRF55] {len(files)} .npy files in {root_dir}")
-    else:
-        wifi_dirs = sorted(
-            d for d in root_dir.rglob("*")
-            if d.is_dir() and d.name.lower() == "wifi"
-        )
-        for d in wifi_dirs:
-            found = sorted(d.glob("*.npy"))
-            print(f"[XRF55] {len(found)} .npy files in {d}")
-            files.extend(found)
-        if not wifi_dirs:
-            print(f"[XRF55] no .npy files in {root_dir} and no 'WiFi' sub-folder found")
+def xrf55_repeat_split_of(rep):
+    return "train" if rep <= 12 else ("val" if rep <= 14 else "test")
 
-    _XRF55_FILE_CACHE[key] = files
+
+def xrf55_index(roots):
+    """All Wi-Fi files under `roots` (list, or one string with roots separated by ','):
+    {(scene, subject, action, rep): path}. Cached per process."""
+    if isinstance(roots, (str, Path)):
+        roots = [r for r in str(roots).split(",") if r.strip()]
+    key = tuple(str(Path(r).resolve()) for r in roots)
+    if key in _XRF55_INDEX:
+        return _XRF55_INDEX[key]
+    files = {}
+    for r in roots:
+        if not Path(r).is_dir():
+            raise FileNotFoundError(f"XRF55: no folder {r}")
+        for dirpath, _, fns in os.walk(r):
+            if Path(dirpath).name.lower() != "wifi":
+                continue
+            m = re.search(r"Scene(\d)", dirpath)
+            if m is None:
+                raise ValueError(f"XRF55: cannot read the scene from {dirpath} (expected .../Scene<k>.../WiFi)")
+            scene = int(m.group(1))
+            for f in fns:
+                mm = _XRF55_NAME.match(f)
+                if mm:
+                    k = (scene, *map(int, mm.groups()))
+                    if k in files:
+                        raise ValueError(f"XRF55: two files for {k}: {files[k]} and {os.path.join(dirpath, f)}")
+                    files[k] = os.path.join(dirpath, f)
+    if not files:
+        raise RuntimeError(f"XRF55: no Wi-Fi file a_b_c.npy under {roots}")
+    counts = {s: len({k[1] for k in files if k[0] == s}) for s in sorted({k[0] for k in files})}
+    print(f"[XRF55] {len(files)} Wi-Fi files, subjects per scene: {counts}")
+    _XRF55_INDEX[key] = files
     return files
 
 
+def xrf55_load(path, fs=XRF55_FS, norm="sample"):
+    """One file -> float32 (RX, ant, sub, T), channel order fixed, resampled, normalised."""
+    x = np.load(path).astype(np.float32)                              # (270, 1000) = (RX, sub, ant) x T
+    x = x.reshape(XRF55_N_RX, XRF55_N_SUB, XRF55_N_ANT, -1).transpose(0, 2, 1, 3)   # -> (RX, ant, sub, T)
+    if fs != XRF55_FS:
+        f = XRF55_FS // fs
+        x = x[..., : x.shape[-1] // f * f].reshape(*x.shape[:3], -1, f).mean(-1)
+    if norm == "sample":
+        x = x - x.mean(axis=-1, keepdims=True)
+        std = x.reshape(x.shape[0], x.shape[1], -1).std(axis=-1, ddof=1)
+        x = x / (std[:, :, None, None] + 1e-6)
+    return np.ascontiguousarray(x)
+
+
 class XRF55Dataset(Dataset):
-    """
-    XRF55 Dataset (Subset for 8 actions and all users)
+    """XRF55 Wi-Fi, see the notes above. Output x: (270, T) for shape_option='2d', (9, 30, T) for '3d'
+    (channel = (rx * 3 + ant) * 30 + sub, i.e. (RX, antenna, subcarrier)); y: class index.
+    samples[i] = {scene, subject, action, rep, label, path}. The whole split is cached in RAM as float16."""
 
-    Format requirements:
-    - Files are in .npy format.
-    - Filenames follow the pattern a_b_c.npy
-      a = User ID (2 digits)
-      b = Action ID (2 digits) -> will be zero-indexed for PyTorch
-      c = Repetition number
-
-    Split rule is determined by a maximum repetition number for training.
-    """
-    def __init__(
-        self,
-        root_dir,
-        split="train",
-        case_split=0,
-        split_mode=DEFAULT_SPLIT_MODE,
-        shape_option="2d",
-        num_sub=30,  # XRF55 typically uses Intel 5300 with 30 subcarriers per antenna
-        normalize=True,
-        norm_type="minmax",
-        mean=None,
-        std=None,
-        target_time=None,
-        allowed_labels=None,
-    ):
-        self.root_dir = Path(root_dir)
-        self.split = split
-        self.case_split = case_split
+    def __init__(self, root_dir, split="train", case_split=0, split_mode="user", classes="body14",
+                 norm_type="sample", fs=XRF55_FS, shape_option="2d"):
+        self.split, self.case_split = split, case_split
         self.split_mode = _check_split_mode(split_mode)
-        self.shape_option = shape_option
-        self.num_sub = num_sub
-        self.normalize = normalize
-        self.norm_type = norm_type
-        self.mean = mean
-        self.std = std
-        self.target_time = target_time
-        self.allowed_labels = tuple(DEFAULT_SELECTED_LABELS) if allowed_labels is None else tuple(allowed_labels)
-        self.label_map = {label: idx for idx, label in enumerate(self.allowed_labels)}
+        if self.split_mode == "position":
+            raise ValueError("split_mode='position' is only available for SSHAR")
+        if classes not in XRF55_CLASS_SETS:
+            raise ValueError(f"XRF55 classes must be one of {list(XRF55_CLASS_SETS)}, got {classes!r}")
+        if norm_type not in XRF55_NORMS:
+            raise ValueError(f"XRF55 norm_type must be one of {XRF55_NORMS}, got {norm_type!r}")
+        if fs not in (200, 100):
+            raise ValueError(f"XRF55 fs must be 200 or 100, got {fs}")
+        if shape_option not in ("2d", "3d"):
+            raise ValueError(f"XRF55 shape_option must be '2d' or '3d', got {shape_option!r}")
+        self.classes, self.norm_type, self.fs, self.shape_option = classes, norm_type, fs, shape_option
+        self.label_map = {a: i for i, a in enumerate(XRF55_CLASS_SETS[classes])}
 
-        self.samples = []
-        self.build_index()
-
-    def build_index(self):
-        if not self.root_dir.exists():
-            raise FileNotFoundError(f"Directory not found: {self.root_dir}")
-
-        for file_path in find_xrf55_wifi_files(self.root_dir):
-            name_parts = file_path.stem.split('_')
-            
-            # Ensure it matches a_b_c format
-            if len(name_parts) == 3:
-                user_id, action_id, rep_id = name_parts
-                rep_num = int(rep_id)
-                
-                action_id_int = int(action_id)
-                if action_id_int not in self.label_map:
-                    continue
-
-                if self.split_mode == "position":
-                    raise ValueError(f"split_mode='{self.split_mode}' is only available for SSHAR")
-                if self.split_mode == "repeat":
-                    # Theo lan lap 6:2:2: rep 1-12 / 13-16 / 17-20
-                    held_out = False
-                else:
-                    # Chia theo nguoi: test = nguoi giu lai, phan con lai train:val = 3:1
-                    user_num = int(user_id)
-                    held_out = user_num not in USER_CASES["xrf55"][self.case_split]
-
-                # Remap selected labels to contiguous indices 0..5.
-                label = self.label_map[action_id_int]
-
-                self.samples.append({
-                    "path": str(file_path),
-                    "label": label,
-                    "rep": rep_num,
-                    "held_out": held_out,
-                })
-
-        if self.split_mode == "repeat":
-            splits = [xrf55_repeat_split_of(s["rep"]) for s in self.samples]
+        if split in XRF55_SCENE_SPLITS:
+            keep = lambda sc, subj, rep: sc == int(split[-1])
+        elif split in ("train", "val", "test"):
+            if self.split_mode == "user":
+                members = dict(zip(("train", "val", "test"), xrf55_user_folds(case_split)))[split]
+                keep = lambda sc, subj, rep: sc == 1 and subj in members
+            else:
+                keep = lambda sc, subj, rep: sc == 1 and xrf55_repeat_split_of(rep) == split
         else:
-            splits = _assign_splits(
-                [s["label"] for s in self.samples],
-                [s["held_out"] for s in self.samples],
-                carve_test=False,
-            )
-        self.samples = [s for s, sp in zip(self.samples, splits) if sp == self.split]
+            raise ValueError(f"XRF55 split must be train / val / test / {' / '.join(XRF55_SCENE_SPLITS)}, got {split!r}")
+        files = xrf55_index(root_dir)
+        self.samples = [dict(scene=sc, subject=subj, action=a, rep=rep, label=self.label_map[a], path=p)
+                        for (sc, subj, a, rep), p in sorted(files.items())
+                        if a in self.label_map and keep(sc, subj, rep)]
+        if not self.samples:
+            raise RuntimeError(f"XRF55 {split}: 0 samples (split_mode={split_mode}, case_split={case_split})")
+
+        t0 = time.time()
+        T = np.load(self.samples[0]["path"], mmap_mode="r").shape[-1] // (XRF55_FS // fs)
+        self.cache = np.empty((len(self.samples), XRF55_N_RX, XRF55_N_ANT, XRF55_N_SUB, T), dtype=np.float16)
+
+        def fill(i):
+            self.cache[i] = xrf55_load(self.samples[i]["path"], fs, norm_type)
+
+        with ThreadPoolExecutor(XRF55_READ_THREADS) as ex:
+            list(ex.map(fill, range(len(self.samples))))
+        print(f"[XRF55] {split}: {len(self.samples)} samples, subjects {sorted({s['subject'] for s in self.samples})}"
+              f" | cached {self.cache.nbytes / 2 ** 30:.2f} GB float16 in {time.time() - t0:.0f} s")
 
     def __len__(self):
         return len(self.samples)
 
     def __getitem__(self, idx):
-        sample = self.samples[idx]
-        x = np.load(sample["path"]).astype(np.float32)
-        y = sample["label"]
-        
-        # Reshape logically based on shape_option
-        if self.shape_option == "3d":
-            # Assuming raw input is 2D: (C, Time) where C = dev_anten * num_sub
-            if len(x.shape) == 2:
-                c, t = x.shape
-                assert c % self.num_sub == 0
-                dev_anten = c // self.num_sub
-                x = x.reshape(dev_anten, self.num_sub, t)
-        elif self.shape_option == "2d":
-            # If input is already 3D: (dev_anten, sub, Time), flatten it back to 2D
-            if len(x.shape) == 3:
-                d, s, t = x.shape
-                x = x.reshape(d * s, t)
-
-        if self.normalize:
-            if self.norm_type == "minmax":
-                xmin = x.min()
-                xmax = x.max()
-                x = (x - xmin) / (xmax - xmin + 1e-8)
-            elif self.norm_type == "zscore":
-                if self.mean is None or self.std is None:
-                    raise ValueError("mean/std required for zscore")
-                x = (x - self.mean) / (self.std + 1e-8)
-            else:
-                raise ValueError(f"Unknown norm_type {self.norm_type}")
-
-        x = torch.from_numpy(x).float()
-
-        if self.target_time is not None and x.ndim in (2, 3) and x.shape[-1] != self.target_time:
-            x = F.adaptive_max_pool1d(x, output_size=self.target_time)
-
-        return x, y
-
-
-# ============================================================
-# Compute XRF55 mean/std
-# ============================================================
-def compute_xrf55_mean_std(root_dir, case_split, shape_option="2d", num_sub=30, target_time=None,
-                           split_mode=DEFAULT_SPLIT_MODE):
-    """
-    Compute global mean/std for XRF55 using TRAIN split only.
-    """
-    dataset = XRF55Dataset(
-        root_dir=root_dir,
-        split="train",
-        case_split=case_split,
-        split_mode=split_mode,
-        shape_option=shape_option,
-        num_sub=num_sub,
-        normalize=False,
-        target_time=target_time,
-    )
-
-    total_sum = 0.0
-    total_sq = 0.0
-    total_count = 0
-
-    for x, _ in dataset:
-        x = x.numpy().astype(np.float64)
-        total_sum += x.sum()
-        total_sq += np.square(x).sum()
-        total_count += x.size
-
-    if total_count == 0:
-        return 0.0, 1.0
-
-    mean = total_sum / total_count
-    std = np.sqrt(total_sq / total_count - mean ** 2)
-
-    print(f"XRF55 train mean / std = {mean:.6f} / {std:.6f}")
-
-    return mean, std
+        x = self.cache[idx].astype(np.float32)                        # (RX, ant, sub, T)
+        x = x.reshape(-1, x.shape[-1]) if self.shape_option == "2d" else x.reshape(-1, XRF55_N_SUB, x.shape[-1])
+        return torch.from_numpy(x), self.samples[idx]["label"]
 
 
 # ============================================================
@@ -1157,20 +1090,20 @@ def load_dataset(
       SSHAR repeat    -> by repetition (3840 / 1280 / 1280)
       SSHAR user      -> 6 / 2 / 2 subjects (case 0..4), 3840 / 1280 / 1280
       SSHAR position  -> test = held-out positions (2/8), rest train:val = 3:1
-      XRF55 repeat    -> rep 1-12 / 13-16 / 17-20
-      XRF55 user      -> test = held-out users, rest train:val = 3:1
+      XRF55 user      -> scene 1, 18 / 6 / 6 subjects (case 0..4), see XRF55_USER_GROUPS
+      XRF55 repeat    -> scene 1, rep 1-12 / 13-14 / 15-20
+      XRF55 also returns info["extra_loaders"] = {"scene2": ..., "scene3": ..., "scene4": ...}
       ut_har          -> the dataset's own X_train / X_val / X_test files
 
     The best epoch is chosen on val; test is only used for the final report.
 
-    kwargs: case_split, split_mode, shape_option, num_sub (XRF55),
-            target_time, intel_shape, allowed_labels.
+    kwargs: case_split, split_mode, shape_option, target_time, intel_shape, allowed_labels;
+            XRF55: xrf_classes ('body14' | 'all55'), xrf_fs (200 | 100), norm_type 'sample' | 'raw'.
     SSHAR: 7 classes (lie_still + empty = "static"), see SSHAR_LABEL_MAP.
     """
 
     name = name.lower()
     shape_option = kwargs.get("shape_option", "2d")
-    num_sub = kwargs.get("num_sub", 30) # Used for XRF55
     target_time = kwargs.get("target_time", None)
     intel_shape = kwargs.get("intel_shape", False)
     allowed_labels = kwargs.get("allowed_labels", DEFAULT_SELECTED_LABELS)
@@ -1189,11 +1122,12 @@ def load_dataset(
         train_u, val_u, test_u = sshar_user_folds(case_split)
         print(f"Split mode = user (5-fold, 6:2:2), fold = {case_split} | "
               f"train: {train_u} | val: {val_u} | test: {test_u}")
-    elif split_mode == "repeat":
-        print("Split mode = repeat (6:2:2 by repetition: rep 1-12 / 13-16 / 17-20)")
-    elif split_mode == "user":
-        print(f"Split mode = user, case = {case_split} (test = held-out users, "
-              f"rest train:val = 3:1, stratified, seed={SPLIT_SEED})")
+    elif split_mode == "repeat" and name == "xrf55":
+        print("Split mode = repeat (scene 1, every subject: rep 1-12 / 13-14 / 15-20)")
+    elif split_mode == "user" and name == "xrf55":
+        train_u, val_u, test_u = xrf55_user_folds(case_split)
+        print(f"Split mode = user (scene 1, 5-fold), fold = {case_split} | "
+              f"train: {train_u} | val: {val_u} | test: {test_u}")
     elif split_mode == "position":
         if not 0 <= case_split < N_POSITION_CASES:
             raise ValueError(f"split_mode=position needs case_split in 0..{N_POSITION_CASES - 1}")
@@ -1279,29 +1213,15 @@ def load_dataset(
     # XRF55
     # =======================================================
     elif name == "xrf55":
-        if norm_type is None:
-            norm_type = "zscore"
-
-        mean = std = None
-        if normalize and norm_type == "zscore":
-            mean, std = compute_xrf55_mean_std(root_dir, case_split, shape_option, num_sub, target_time,
-                                               split_mode=split_mode)
+        norm_type = norm_type or "sample"
+        xrf = dict(root_dir=root_dir, case_split=case_split, split_mode=split_mode,
+                   classes=kwargs.get("xrf_classes", "body14"), norm_type=norm_type,
+                   fs=kwargs.get("xrf_fs", XRF55_FS), shape_option=shape_option)
+        print(f"XRF55: classes = {xrf['classes']} | norm = {norm_type} | fs = {xrf['fs']} Hz | "
+              f"zero-shot sets: {', '.join(XRF55_SCENE_SPLITS)}")
 
         def make(split):
-            return XRF55Dataset(
-                root_dir=root_dir,
-                split=split,
-                case_split=case_split,
-                split_mode=split_mode,
-                shape_option=shape_option,
-                num_sub=num_sub,
-                normalize=normalize,
-                norm_type=norm_type,
-                mean=mean,
-                std=std,
-                target_time=target_time,
-                allowed_labels=allowed_labels,
-            )
+            return XRF55Dataset(split=split, **xrf)
 
     else:
         raise ValueError(
@@ -1334,6 +1254,11 @@ def load_dataset(
         test_dataset,
         batch_size=batch_size,
     )
+    extra_loaders = {}
+    if name == "xrf55":
+        # zero-shot sets (new scene; subjects new or reused IDs, see XRF55 notes), evaluated after training
+        extra_loaders = {s: create_dataloader(ds, ds, ds, batch_size=batch_size)[1]
+                         for s in XRF55_SCENE_SPLITS for ds in [make(s)]}
 
     # Handling info extraction
     x, _ = train_dataset[0]
@@ -1348,6 +1273,7 @@ def load_dataset(
         "train_size": len(train_dataset),
         "val_size": len(val_dataset),
         "test_size": len(test_dataset),
+        "extra_loaders": extra_loaders,
     }
 
     return (

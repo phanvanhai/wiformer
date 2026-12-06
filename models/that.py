@@ -21,6 +21,7 @@ temporal d 90 / 9 heads, channel d 2000 / 200 heads, i.e. 10 dims per head; kept
   dataset    streams x sub   T     sample  temporal: d / heads   channel: tokens x d / heads
   ut_har     3 x 30          250   1       90 / 9                30 x 250 / 25
   sshar_esp  3 x 56          1000  4       168 / 14              56 x 1000 / 100
+  xrf55      9 x 30          1000  4       270 / 27              30 x 1000 / 100   (9 streams = 3 RX x 3 antennas)
 """
 
 import copy
@@ -36,6 +37,7 @@ THAT_CFG = {
     #            streams, sub, sample, temporal heads, channel heads
     "ut_har":    dict(n_streams=3, n_sub=30, sample=1, h_heads=9, v_heads=25),
     "sshar_esp": dict(n_streams=3, n_sub=56, sample=4, h_heads=14, v_heads=100),
+    "xrf55":     dict(n_streams=9, n_sub=30, sample=4, h_heads=27, v_heads=100),
 }
 
 

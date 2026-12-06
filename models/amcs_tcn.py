@@ -17,6 +17,7 @@ import torch.nn as nn
 AMCS_CFG = {
     "ut_har": dict(n_streams=3, n_sub=30),
     "sshar_esp": dict(n_streams=3, n_sub=56),
+    "xrf55": dict(n_streams=9, n_sub=30),             # one stream per RX-antenna link (3 RX x 3 antennas)
 }
 import torch.nn.functional as F
 

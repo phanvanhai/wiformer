@@ -1,0 +1,146 @@
+############################################################################
+# KAGGLE - XRF55 v7 (X1 cross-user / X2 repeat / X4 55 lớp): 2 ô code
+#   CELL 1: cấu hình + lấy code (chỉ sửa phần cấu hình)
+#   CELL 2: chạy + kiểm tra + đóng gói Output (không sửa)
+# Thiết kế: doc/thiet_ke_thi_nghiem_q1.md (X1, X2, X3, X4)
+#
+# Settings: GPU T4 (hoặc P100), Internet On.
+# Add Input: CẢ HAI dataset xrfdataset/xrf55 và whisperyi/xrf55-2.
+# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_xrf55_<RUN_TAG>.zip
+#
+# Công thức train giống hệt cho mọi mô hình (truyền tường minh trong lệnh): Adam lr 1e-3, batch 32, 100 epoch,
+#   warmup 5 + cosine, không dừng sớm, không nhiễu jitter, checkpoint = val acc cao nhất, không class weight.
+# Chuẩn hoá (loader làm, cho mọi mô hình): sample = theo mẫu (trừ TB thời gian từng kênh, chia 1 std mỗi
+#   (RX, anten)); raw = biên độ thô như code XRF55 (chỉ ResNet1D).
+# Thứ tự kênh của file = (RX, sub, anten), loader đổi sang (RX, anten, sub) (đã kiểm tra X0b / X0c).
+#
+# EXP:
+#   'x1' : chéo người, cảnh 1, 14 lớp (31-44), fold f: test = người 6f+1..6f+6, val = nhóm kế, train = 18 người
+#          -> results/v7/xrf55/cross_user/<norm>/xrf55_user_c<f>_<model>
+#   'x2' : giao thức chính thức (cảnh 1, 30 người, 14 lớp), lần lặp 1-12 / 13-14 / 15-20 (FOLDS bỏ qua)
+#          -> results/v7/xrf55/repeat/<norm>/xrf55_repeat_<model>
+#   'x4' : như x1 nhưng 55 lớp, 100 Hz (T 500)
+#          -> results/v7/xrf55/cross_user55/<norm>/xrf55_user_c<f>_<model>
+#   Mọi run: sau khi train, checkpoint tốt nhất được chạy trên cảnh 2, 3, 4 (X3, không train lại) -> <run>/scene<k>/
+#
+# Phiên X1 cho một fold (mỗi notebook = 1 phiên, mỗi biến gán MỘT lần):
+#   phiên A: RUNS = ['wiformer_v6/sample']                                                      (~5 h, ước lượng)
+#   phiên B: RUNS = ['resnet1d/sample', 'resnet1d/raw', 'cnn_gru/sample', 'that/sample', 'amcs/sample'] (~8 h)
+# Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử); AMCS 9 luồng nên thử '--epochs 3' xem acc train tăng.
+# Chạy tiếp phiên sau: thêm Output phiên trước làm Input, PREV_RESULTS = thư mục results/v7/xrf55 của phiên đó
+#   (run đã có test/predictions.csv được bỏ qua).
+############################################################################
+
+
+# ============================== CELL 1 ==============================
+XRF_ROOTS  = '/kaggle/input/datasets/xrfdataset/xrf55,/kaggle/input/datasets/whisperyi/xrf55-2'
+REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
+BRANCH     = 'wiformer_v7'
+
+# ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
+EXP          = 'x1'                       # 'x1' | 'x2' | 'x4'
+FOLDS        = [0]                        # x1 / x4: con của 0..4 (x2 bỏ qua)
+RUNS         = ['wiformer_v6/sample']     # '<model>/<norm>', model: wiformer_v6 resnet1d cnn_gru that amcs; norm: sample raw
+SEED         = 42
+MAX_HOURS    = 11                         # không bắt đầu run mới khi phiên đã chạy quá số giờ này
+EXTRA        = ''                         # vd '--epochs 1' để chạy thử
+PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truoc>/results/v7/xrf55'
+# -------------------------------------------------------------
+
+EXPS = {'x1': dict(sub='cross_user', split='user', classes='body14', fs=200),
+        'x2': dict(sub='repeat', split='repeat', classes='body14', fs=200),
+        'x4': dict(sub='cross_user55', split='user', classes='all55', fs=100)}
+ALL_MODELS, ALL_NORMS = ('wiformer_v6', 'resnet1d', 'cnn_gru', 'that', 'amcs'), ('sample', 'raw')
+assert EXP in EXPS, f'EXP phải là một trong {list(EXPS)}'
+assert RUNS and all(r.count('/') == 1 and r.split('/')[0] in ALL_MODELS and r.split('/')[1] in ALL_NORMS
+                    for r in RUNS), f'RUNS: "<model>/<norm>", model trong {ALL_MODELS}, norm trong {ALL_NORMS}'
+E = EXPS[EXP]
+if E['split'] == 'repeat':
+    FOLDS = [0]
+assert FOLDS and all(f in range(5) for f in FOLDS), 'FOLDS: các fold trong 0..4'
+import re
+RUN_TAG = f'{EXP}_' + ('repeat' if E['split'] == 'repeat' else 'fold' + '-'.join(map(str, FOLDS)))
+RUN_TAG += '_' + '-'.join(r.replace('/', '-') for r in RUNS)
+if EXTRA:                                 # cờ thêm ghi vào tên, vd '--epochs 1' -> '_x-epochs-1'
+    RUN_TAG += '_x-' + re.sub(r'[^A-Za-z0-9_.]+', '-', EXTRA.replace('--', ' ').strip())
+print(f'EXP = {EXP} {E} | FOLDS = {FOLDS} | RUNS = {RUNS} | SEED = {SEED} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
+
+import os, subprocess, shutil, shlex, time
+from pathlib import Path
+T_START = time.time()
+CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
+for r in XRF_ROOTS.split(','):
+    assert Path(r).is_dir(), f'Không thấy {r}: kiểm tra Add Input (cần cả 2 dataset)'
+
+subprocess.run(['rm', '-rf', CODE_DIR], check=True)
+subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR], check=True)
+!cd {CODE_DIR} && git log -1 --format='commit %h | %ci | %s'
+!pip install -q einops thop timm
+
+
+# ============================== CELL 2 ==============================
+import json
+
+def run(cmd):
+    print('$', ' '.join(cmd), flush=True)
+    proc = subprocess.Popen(cmd, cwd=CODE_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line, end='', flush=True)
+    return proc.wait()
+
+RESULT_BASE = f'{OUTPUT}/results/v7/xrf55/{E["sub"]}'
+os.makedirs(RESULT_BASE, exist_ok=True)
+if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong (có test/predictions.csv) được bỏ qua
+    shutil.copytree(PREV_RESULTS, f'{OUTPUT}/results/v7/xrf55', dirs_exist_ok=True)
+
+TRAIN = ['--epochs', '100', '--batch_size', '32', '--lr', '1e-3', '--optimizer', 'adam', '--weight_decay', '0',
+         '--warmup_epochs', '5', '--scheduler', 'cosineannealinglr', '--patience', '0']
+DATA = ['--split_mode', E['split'], '--xrf_classes', E['classes'], '--xrf_fs', str(E['fs']), '--seed', str(SEED)]
+jobs = []
+for f in FOLDS:
+    for r in RUNS:
+        model, norm = r.split('/')
+        name = f'xrf55_repeat_{model}' if E['split'] == 'repeat' else f'xrf55_user_c{f}_{model}'
+        jobs.append((name, norm, model, ['--case_split', str(f)]))
+
+def zip_results():
+    z = shutil.make_archive(f'{OUTPUT}/results_xrf55_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'v7')
+    print(z, f'{os.path.getsize(z) / 1e6:.1f} MB', flush=True)
+
+done, failed, skipped = [], [], []
+for name, norm, model, split_args in jobs:
+    run_dir = Path(RESULT_BASE, norm, name)
+    if (run_dir / 'test' / 'predictions.csv').exists():
+        print(f'[skip] {norm}/{name}: đã có kết quả', flush=True)
+        done.append(f'{norm}/{name}')
+        continue
+    hours = (time.time() - T_START) / 3600
+    if hours > MAX_HOURS:
+        print(f'[stop] đã chạy {hours:.2f} h > MAX_HOURS = {MAX_HOURS}: không bắt đầu {norm}/{name}', flush=True)
+        skipped.append(f'{norm}/{name}')
+        continue
+    t = time.time()
+    rc = run(['python', '-u', 'main.py', '--dataset', 'xrf55', '--model', model, '--data_root', XRF_ROOTS,
+              *DATA, *split_args, '--xrf_norm', norm, *TRAIN,
+              '--result_root', f'{RESULT_BASE}/{norm}', '--run_dir', name, *shlex.split(EXTRA)])
+    ok = rc == 0 and (run_dir / 'test' / 'predictions.csv').exists()
+    print(f'[{"done" if ok else "FAILED"}] {norm}/{name}: {(time.time() - t) / 3600:.2f} h', flush=True)
+    (done if ok else failed).append(f'{norm}/{name}')
+    zip_results()                                        # lưu sau mỗi run, kể cả khi lỗi
+
+print(f'\nTotal time: {(time.time() - T_START) / 3600:.2f} h')
+print('Xong   :', done or '-')
+print('Lỗi    :', failed or '-')
+print('Chưa chạy (hết giờ):', skipped or '-')
+
+# Kiểm tra cấu hình mọi run
+KEYS = ['dataset', 'split_mode', 'case_split', 'xrf_classes', 'xrf_norm', 'xrf_fs', 'model', 'batch_size', 'lr',
+        'warmup_epochs', 'scheduler', 'patience', 'epochs', 'seed', 'class_weights', 'window', 'fs']
+for cfg in sorted(Path(RESULT_BASE).glob('*/*/config.json')):
+    c = json.loads(cfg.read_text())
+    print(f'{cfg.parent.parent.name}/{cfg.parent.name}: ' + ' '.join(f'{k}={c.get(k)}' for k in KEYS))
+
+# Bảng tổng hợp (test + cảnh 2-4) của các run có trong thư mục
+!cd {CODE_DIR} && python summarize_xrf55.py --root {RESULT_BASE}
+zip_results()
+shutil.rmtree(CODE_DIR, ignore_errors=True)

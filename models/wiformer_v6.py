@@ -24,6 +24,7 @@ Sizes follow the input (fs, T), nothing is tuned per dataset:
   Block 2  = 2 layers;  D = 64, 4 heads (16 dims / head), FFN 4D, Conv kernels 8-4-3 + flat4
   SSHAR-ESP (fs 200, T 1000): W 64, K 30, Block 3 6 layers   (= WiFormer v5)
   UT_HAR    (fs 125, T 250) : W 32, K 14, Block 3 3 layers
+  XRF55     (fs 200, T 1000): W 64, K 30, Block 3 6 layers;  --xrf_fs 100 (T 500): W 32, K 30, 6 layers
 
 Self-contained: every layer is defined in this file.
 
@@ -82,7 +83,7 @@ DATASET_CFG = {
 DATASET_FS = {
     "sshar_esp": 200,     # 1000 points = 5 s
     "sshar_asus": None,
-    "xrf55": None,
+    "xrf55": 200,         # 1000 points = 5 s (main.py --xrf_fs 100 -> fs 100)
     "ut_har": 125,        # 1 kHz x 2 s = 2000 points, resampled to 250 -> 125 Hz
 }
 

@@ -439,6 +439,16 @@ def parse_args():
                              "split; zscore = one global mean / std of the TRAIN split. WiFormer v4 / v5 skip the "
                              "loader scaling unless --norm=none")
 
+    parser.add_argument("--xrf_classes", type=str, default="body14", choices=["body14", "all55"],
+                        help="XRF55 classes: body14 = the 14 Body Motion actions 31-44 (default); all55 = all 55")
+    parser.add_argument("--xrf_norm", type=str, default="sample", choices=["sample", "raw"],
+                        help="XRF55 input of the loader, for every model: sample = per-sample normalisation (minus "
+                             "the time mean of every (rx, ant, sub), / one std per (rx, ant); default); raw = CSI "
+                             "amplitude as stored (as the XRF55 code)")
+    parser.add_argument("--xrf_fs", type=int, default=200, choices=[200, 100],
+                        help="XRF55 sampling rate: 200 Hz as stored (T 1000, default) or 100 Hz (mean of every 2 "
+                             "points, T 500)")
+
     parser.add_argument(
             "--case_split",
             type=int,
@@ -452,9 +462,9 @@ def parse_args():
             type=str,
             default="repeat",
             choices=["repeat", "user", "position"],
-            help="split, all 6:2:2: 'repeat' (by repetition; SSHAR dir00 1-6/7-8/9-10, "
-                 "dir01/02 1-3/4/5; XRF55 rep 1-12/13-16/17-20), 'user' (cross-user, uses --case_split; "
-                 "SSHAR 6/2/2 subjects) "
+            help="split: 'repeat' (by repetition; SSHAR dir00 1-6/7-8/9-10, "
+                 "dir01/02 1-3/4/5; XRF55 scene 1 rep 1-12/13-14/15-20), 'user' (cross-user, uses --case_split; "
+                 "SSHAR 6/2/2 subjects; XRF55 scene 1, 18/6/6 subjects) "
                  "or 'position' (SSHAR cross-position, --case_split 0..3 holds out pos %% 4 == case)"
         )
 
@@ -529,6 +539,22 @@ def get_default_scheduler_cfg(model_name, epochs=100, warmup_epochs=0):
     return None
 
 
+def save_xrf55_samples(loaders, save_dir):
+    """<split>/samples.csv (same row order as predictions.csv): scene, subject, action, rep of every sample,
+    and xrf55_split.json with the subjects of each split (summarize_xrf55.py: zero-shot groups by subject)."""
+    subjects = {}
+    for split, loader in loaders.items():
+        rows = loader.dataset.samples
+        subjects[split] = sorted({s["subject"] for s in rows})
+        if split == "train":
+            continue                                          # shuffled loader: predictions in another order
+        with open(os.path.join(save_dir, split, "samples.csv"), "w", encoding="utf-8") as fh:
+            fh.write("sample,scene,subject,action,rep\n")
+            fh.writelines(f"{i},{s['scene']},{s['subject']},{s['action']},{s['rep']}\n" for i, s in enumerate(rows))
+    with open(os.path.join(save_dir, "xrf55_split.json"), "w", encoding="utf-8") as fh:
+        json.dump(subjects, fh, indent=1)
+
+
 # ============================================================
 # Main
 # ============================================================
@@ -593,6 +619,14 @@ def main():
         if args.model in ("wiformer_v4", "wiformer_v5") and args.norm == "sub":
             raise ValueError(f"--sshar_norm=sample: {args.model} normalises every sample itself (--norm=sub)")
         dataset_kwargs["norm_type"] = "sample"
+    if args.dataset == "xrf55":
+        if args.model in ("wiformer", "wiformer_v4", "wiformer_v5"):
+            raise ValueError(f"{args.model} is not set up for XRF55 (use wiformer_v6)")
+        if args.split_mode == "position":
+            raise ValueError("--split_mode=position is only for SSHAR")
+        dataset_kwargs.update(norm_type=args.xrf_norm, xrf_classes=args.xrf_classes, xrf_fs=args.xrf_fs)
+        if args.model == "wiformer_v6" and args.fs is None:
+            args.fs = args.xrf_fs                             # window sizes follow the sampling rate
     if args.model == "bimamba" and args.dataset.startswith("sshar"):
         # BiMamba reads 250 time steps (UT_HAR already has T = 250): adaptive max pool in the loader, after the normalisation
         dataset_kwargs["target_time"] = 250
@@ -893,14 +927,18 @@ def main():
 
     # Full report of the best checkpoint on train / val / test:
     # metrics, per-class report, confusion matrix (counts + row %), predictions
+    # XRF55: also the zero-shot sets scene2 / scene3 / scene4 (no retraining), with the subject of every sample
+    loaders = {"train": train_loader, "val": val_loader, "test": test_loader, **info["extra_loaders"]}
     save_split_reports(
         model=model,
-        loaders={"train": train_loader, "val": val_loader, "test": test_loader},
+        loaders=loaders,
         device=device,
         save_dir=save_dir,
         dataset=args.dataset,
         num_classes=num_classes,
     )
+    if args.dataset == "xrf55":
+        save_xrf55_samples(loaders, save_dir)
 
     # Model-specific analysis on the test set (WiFormer v4: view knock-out,
     # learned bias tables, RX-permutation check)
@@ -921,4 +959,4 @@ if __name__ == "__main__":
     main()
 
 # python main.py --data_root=".\data\" --dataset="ut_har" --model="mlp" --case_split=0
-# python main.py --data_root=".\data\" --dataset="xrf55" --model="wiformer" --split_mode=user --case_split=2
+# python main.py --data_root=<Scene dirs, comma-separated> --dataset=xrf55 --model=wiformer_v6 --split_mode=user --case_split=0

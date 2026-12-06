@@ -480,6 +480,9 @@ def plot_confusion_matrix(
 # Class names used in reports / figures (index = label after remapping)
 CLASS_NAMES = {
     "sshar_esp": ["sit_down", "stand_up", "pick_up", "fall", "walk", "run", "static"],
+    # XRF55 body14 = actions 31..44 (with --xrf_classes all55 the class indices are used)
+    "xrf55": ["wave", "clap", "fall", "jump", "run", "sit_down", "stand_up", "turn", "walk", "stretch",
+              "pat_shoulder", "erhu", "ukulele", "drum"],
 }
 
 
