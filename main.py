@@ -100,6 +100,7 @@ def parse_args():
             "wiformer_v5",
             "wiformer_v6",
             "bimamba",
+            "that",
         ],
         help="Model name",
     )

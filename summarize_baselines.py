@@ -168,7 +168,7 @@ def main():
                     help="default results/baselines/sshar_cross_user (SSHAR) | results/baselines/ut_har (UT_HAR)")
     ap.add_argument("--wiformer_root", default=None,
                     help="default results/v6/sshar_cross_user (SSHAR) | results/v6/ut_har (UT_HAR)")
-    ap.add_argument("--models", nargs="+", default=["cnn_gru", "bimamba", "resnet1d", "vit"])
+    ap.add_argument("--models", nargs="+", default=["cnn_gru", "bimamba", "resnet1d", "vit", "that"])
     ap.add_argument("--amcs_root", default=os.path.join("..", "amsc-tcn", "code", "results", "v2"))
     ap.add_argument("--amcs_gflops", type=float, default=1.0, help="AMCS-TCN FLOPs / sample (G), not in its metrics")
     ap.add_argument("--dataset", default="sshar_esp", choices=["sshar_esp", "ut_har"])

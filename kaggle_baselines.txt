@@ -1,5 +1,5 @@
 ############################################################################
-# KAGGLE - Baselines (CNN-GRU, BiMamba, ResNet1D, ViT của SenseFi): 2 ô code
+# KAGGLE - Baselines (CNN-GRU, BiMamba, ResNet1D, ViT của SenseFi, THAT): 2 ô code
 #   CELL 1: cấu hình + lấy code + cài mamba (chỉ sửa phần cấu hình)
 #   CELL 2: chạy + kiểm tra + đóng gói Output (không sửa)
 # Thiết kế: doc/baselines_crossuser_design.md
@@ -39,14 +39,14 @@ BRANCH     = 'baselines'
 DATASET      = 'ut_har'                   # 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
 FOLDS        = [0]                        # SSHAR: con của 0..4 (UT_HAR bỏ qua)
 SEEDS        = [42, 3407, 1024, 2024, 0]  # UT_HAR: các seed (SSHAR luôn seed 42)
-MODELS       = ['bimamba', 'resnet1d', 'cnn_gru']   # con của 'cnn_gru', 'bimamba', 'resnet1d', 'vit'
+MODELS       = ['bimamba', 'resnet1d', 'cnn_gru']   # con của 'cnn_gru', 'bimamba', 'resnet1d', 'vit', 'that'
 NORMS        = ['zscore', 'minmax']       # con của 'zscore' (theo mẫu), 'minmax' (theo train)
 MAX_HOURS    = 11                         # không bắt đầu run mới khi phiên đã chạy quá số giờ này
 EXTRA        = ''                         # vd '--epochs 1' để chạy thử
 PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truoc>/results/baselines'
 # -------------------------------------------------------------
 
-ALL_MODELS, ALL_NORMS = ('cnn_gru', 'bimamba', 'resnet1d', 'vit'), ('zscore', 'minmax')
+ALL_MODELS, ALL_NORMS = ('cnn_gru', 'bimamba', 'resnet1d', 'vit', 'that'), ('zscore', 'minmax')
 assert DATASET in DATA_PATHS, f'DATASET phải là một trong {list(DATA_PATHS)}'
 assert MODELS and all(m in ALL_MODELS for m in MODELS), f'MODELS: con của {ALL_MODELS}'
 assert NORMS and all(n in ALL_NORMS for n in NORMS), f'NORMS: con của {ALL_NORMS}'

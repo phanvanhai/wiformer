@@ -24,6 +24,7 @@ SUPPORTED_MODELS = [
     "wiformer_v5",
     "wiformer_v6",
     "bimamba",
+    "that",
 ]
 
 
@@ -113,6 +114,14 @@ def get_model(model_name, input_shape, num_classes, **kwargs):
         # lazy import: needs mamba_ssm (CUDA); the other models run without it
         from .bimamba import BiMamba
         return BiMamba(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "that":
+        from .that import THAT
+        return THAT(
             input_shape=input_shape,
             num_classes=num_classes,
             **kwargs,
