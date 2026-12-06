@@ -5,7 +5,6 @@ from .cnn5 import CNN5
 from .resnet18 import ResNet18
 from .resnet1d import resnet18_1d
 from .bilstm import BiLSTM
-from .vit import ViT
 from .cnn_gru import CNN_GRU
 from .wiformer import WiFormer
 from .wiformer_v4 import WiFormerV4
@@ -55,6 +54,7 @@ def get_model(model_name, input_shape, num_classes, **kwargs):
         )
 
     if model_name == "vit":
+        from .vit import ViT                 # lazy import: needs einops
         return ViT(
             input_shape=input_shape,
             num_classes=num_classes,
