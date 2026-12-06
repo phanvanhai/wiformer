@@ -15,8 +15,13 @@ Outputs
   <root>/summary/transfer_<tag>.md       per-fold and mean +- std per group, class recall,
                                          error types, per-subject accuracy
 
+Baselines (cnn_gru, resnet1d, bimamba; runs of main.py with --sshar_norm sample | minmax_train): the raw input
+gets the run's loader normalisation inside BaselineWrapper; minmax_train uses the min / max of the TRAIN split
+of the fold in the training room (--stats_root = folder with only room_02/), as during training.
+
 Usage
   python eval_transfer.py --root results/v5/sshar_cross_user --variant full --data_root <folder with room_01/> --tag room01
+  python eval_transfer.py --root results/v6/sshar_cross_user/baselines/minmax --variant resnet1d       --data_root <folder with room_01/> --stats_root <folder with room_02/> --tag room01
 """
 
 import argparse
@@ -78,6 +83,46 @@ class AMCSWrapper(torch.nn.Module):
         else:                                                                      # one std per (sample, RX, sub)
             x = x / (x.std(dim=2, keepdim=True) + 1e-6)
         return self.model(x.float())
+
+
+BASELINES = ("cnn_gru", "resnet1d", "bimamba")
+
+
+class BaselineWrapper(torch.nn.Module):
+    """Baseline of main.py on the raw input (B, R*S, T) of SSHAR-ESP (R = 3, A = 1, S = 56): the loader steps of
+    datasets.SSHAR_ESP_Dataset in the same order: normalisation on (R, A, S, T) (sample: = WiFormer v6
+    --norm sub; minmax_train: train min / max of the fold), reshape (3d for cnn_gru), time max pool (bimamba)."""
+
+    def __init__(self, model, name, norm, data_min=None, data_max=None, target_time=None):
+        super().__init__()
+        if norm not in ("sample", "minmax_train"):
+            raise ValueError(f"baseline sshar_norm={norm!r} not supported (sample | minmax_train)")
+        if norm == "minmax_train" and (data_min is None or data_max is None):
+            raise ValueError("minmax_train needs the train min / max of the fold (--stats_root)")
+        self.model, self.name, self.norm = model, name, norm
+        self.data_min, self.data_max, self.target_time = data_min, data_max, target_time
+
+    def forward(self, x):
+        B, T = x.shape[0], x.shape[-1]
+        x = x.reshape(B, 3, 1, 56, T)
+        if self.norm == "sample":
+            x = x - x.mean(dim=-1, keepdim=True)
+            x = x / (x.flatten(3).std(dim=-1).view(B, 3, 1, 1, 1) + 1e-6)
+        else:
+            x = (x - self.data_min) / (self.data_max - self.data_min)
+        x = x.reshape(B, 3, 56, T) if self.name == "cnn_gru" else x.reshape(B, 168, T)
+        if self.target_time is not None and T != self.target_time:
+            x = torch.nn.functional.adaptive_max_pool1d(x, self.target_time)
+        return self.model(x)
+
+
+def build_baseline(cfg, num_classes, data_min=None, data_max=None):
+    from models import get_model
+    name = cfg["model"]
+    target_time = 250 if name == "bimamba" else None
+    shape = (3, 56, 1000) if name == "cnn_gru" else (168, target_time or 1000)
+    net = get_model(name, shape, num_classes, dataset=cfg["dataset"])
+    return BaselineWrapper(net, name, cfg["sshar_norm"], data_min, data_max, target_time)
 
 
 def build_model(cfg, input_shape, num_classes, amcs_code=None):
@@ -172,6 +217,9 @@ def main():
     p.add_argument("--amcs_code", default=None,
                    help="amsc-tcn/code folder, to evaluate AMCS-TCN runs (e.g. --root <amsc-tcn>/results/v2 "
                         "--variant amcs_tcn_zscore_rx)")
+    p.add_argument("--stats_root", default=None,
+                   help="baselines with --sshar_norm minmax_train: folder with only the training room (room_02/), "
+                        "for the train min / max of each fold")
     p.add_argument("--force", action="store_true",
                    help="re-evaluate folds whose transfer_<tag>/predictions.csv already exists")
     args = p.parse_args()
@@ -199,14 +247,24 @@ def main():
         run = os.path.join(args.root, f"sshar_esp_user_c{f}_{args.variant}")
         with open(os.path.join(run, "config.json"), encoding="utf-8") as fh:
             cfg = json.load(fh)
-        model = build_model(cfg, input_shape, len(names), args.amcs_code)
+        if cfg.get("model") in BASELINES:
+            lo = hi = None
+            if cfg.get("sshar_norm") == "minmax_train":
+                if not args.stats_root:
+                    raise ValueError("minmax_train baseline: pass --stats_root <folder with room_02/>")
+                lo, hi = D.compute_sshar_min_max(D.SSHAR_ESP_Dataset(
+                    root_dir=args.stats_root, split="train", case_split=f, split_mode="user", shape_option="2d",
+                    target_time=None, intel_shape=True, allowed_labels=D.DEFAULT_SELECTED_LABELS, normalize=False))
+            model = build_baseline(cfg, len(names), lo, hi)
+        else:
+            model = build_model(cfg, input_shape, len(names), args.amcs_code)
         ckpt = os.path.join(run, "best_model.pth")
         if not os.path.isfile(ckpt):
             ckpt = os.path.join(run, "best.pth")                       # amsc-tcn checkpoint name
         state = torch.load(ckpt, map_location="cpu")
         # drop the counters thop registers as buffers when the MACs are measured (not weights)
         state = {k: v for k, v in state.items() if not k.endswith(("total_ops", "total_params"))}
-        target = model.model if isinstance(model, AMCSWrapper) else model
+        target = model.model if isinstance(model, (AMCSWrapper, BaselineWrapper)) else model
         target.load_state_dict(state)                                  # strict: same architecture
         model.to(args.device)
         t1 = time.time()
@@ -318,7 +376,8 @@ def main():
     L.append("")
 
     os.makedirs(os.path.join(args.root, "summary"), exist_ok=True)
-    path = os.path.join(args.root, "summary", f"transfer_{args.tag}.md")
+    path = os.path.join(args.root, "summary", f"transfer_{args.tag}.md" if args.variant == "full"
+                        else f"transfer_{args.tag}_{args.variant}.md")
     with open(path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(L))
     print("\n".join(L))
