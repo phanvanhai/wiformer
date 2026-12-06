@@ -1,0 +1,86 @@
+############################################################################
+# KAGGLE - Kiểm chứng BiMamba (KUSTTHY) trên UT-HAR bằng CODE GỐC: 2 ô code
+#   CELL 1: cấu hình + lấy code + cài mamba (chỉ sửa phần cấu hình)
+#   CELL 2: chạy + tổng hợp + đóng gói Output (không sửa)
+# Nhánh bimamba_ut_check, thư mục bimamba_check/ (xem README.md ở đó).
+#
+# Giống hệt `python run.py --dataset UT` của repo gốc: dataset.py / train_and_test.py / bidirectional_mamba.py
+#   giữ nguyên file; reshape(N, 90, 250); min-max theo TỪNG file; val = test = X_val + X_test (996);
+#   batch 128, drop_last, Adam 1e-3, 100 epoch, không scheduler, không class weight, không checkpoint.
+#   Mamba "v1" của Vim (quét 2 chiều trong mỗi block) viết lại trên mamba_ssm chuẩn (vim_mamba.py),
+#   có self-check trên GPU ở đầu mỗi run.
+#
+# Settings: GPU T4 (hoặc P100), Internet On.
+# Add Input: ut-har + dataset chứa wheel mamba_ssm-*.whl (không có thì tự biên dịch ~50 phút).
+# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_bimamba_orig_ut_seed<...>.zip
+############################################################################
+
+
+# ============================== CELL 1 ==============================
+UT_ROOT  = '/kaggle/input/datasets/phanvanhai/ut-har'   # thư mục CHỨA UT_HAR/ (UT_HAR/data, UT_HAR/label)
+REPO_URL = 'https://github.com/phanvanhai/wiformer.git'
+BRANCH   = 'bimamba_ut_check'
+
+# ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
+SEEDS  = [42, 3407, 1024, 2024, 0]       # code gốc không đặt seed: chạy nhiều seed để thấy độ dao động
+EPOCHS = 100                             # code gốc: 100 (chỉ giảm để chạy thử, vd 1)
+# -------------------------------------------------------------
+
+import os, subprocess, shutil, glob, json, time
+from pathlib import Path
+T_START = time.time()
+CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
+assert Path(UT_ROOT, 'UT_HAR', 'data').is_dir(), f'Không thấy {UT_ROOT}/UT_HAR/data'
+RUN_TAG = 'bimamba_orig_ut_seed' + '-'.join(map(str, SEEDS)) + ('' if EPOCHS == 100 else f'_ep{EPOCHS}')
+print('RUN_TAG =', RUN_TAG)
+
+subprocess.run(['rm', '-rf', CODE_DIR], check=True)
+subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR], check=True)
+!cd {CODE_DIR} && git log -1 --format='commit %h | %ci | %s'
+!pip install -q einops timm
+
+whls = sorted(glob.glob('/kaggle/input/**/mamba_ssm*.whl', recursive=True))
+if whls:
+    print('wheel:', whls[0])
+    !pip install -q --no-deps {whls[0]}
+else:
+    print('Không thấy wheel mamba_ssm: tự biên dịch (~50 phút)')
+    !pip install -q --no-build-isolation mamba-ssm
+!python -c "from mamba_ssm.modules.mamba_simple import Mamba; print('mamba_ssm OK')"
+
+
+# ============================== CELL 2 ==============================
+RESULT_BASE = f'{OUTPUT}/results/bimamba_orig_ut'
+os.makedirs(RESULT_BASE, exist_ok=True)
+
+def zip_results():
+    z = shutil.make_archive(f'{OUTPUT}/results_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'bimamba_orig_ut')
+    print(z, f'{os.path.getsize(z) / 1e6:.1f} MB', flush=True)
+
+for s in SEEDS:
+    out = f'{RESULT_BASE}/seed{s}' + ('' if EPOCHS == 100 else f'_ep{EPOCHS}')
+    t = time.time()
+    cmd = ['python', '-u', 'bimamba_check/run_ut.py', '--root', UT_ROOT, '--out', out, '--seed', str(s),
+           '--epochs', str(EPOCHS)]
+    print('$', ' '.join(cmd), flush=True)
+    proc = subprocess.Popen(cmd, cwd=CODE_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line, end='', flush=True)
+    rc = proc.wait()
+    print(f'[{"done" if rc == 0 else "FAILED"}] seed {s}: {(time.time() - t) / 60:.1f} min', flush=True)
+    zip_results()
+
+# Tổng hợp: acc theo cách tính của code gốc (trung bình acc từng batch trên val+test), epoch cuối và max
+import numpy as np
+rows = [json.loads(p.read_text()) for p in sorted(Path(RESULT_BASE).glob('*/summary.json'))]
+for r in rows:
+    print(f"seed {r['seed']}: last epoch {100*r['acc_last_epoch']:.2f} | max {100*r['acc_max']:.2f} "
+          f"@ep{r['acc_max_epoch']} | exact last {100*r['acc_exact_last']:.2f} | params {r['params']:,} | "
+          f"{r['train_time_s']/60:.1f} min")
+if rows:
+    for k in ('acc_last_epoch', 'acc_max', 'acc_exact_last'):
+        v = 100 * np.array([r[k] for r in rows])
+        print(f'{k}: {v.mean():.2f} ± {v.std():.2f}  (n = {len(v)})')
+print(f'Total time: {(time.time() - T_START) / 3600:.2f} h')
+zip_results()
+shutil.rmtree(CODE_DIR, ignore_errors=True)
