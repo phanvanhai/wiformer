@@ -425,6 +425,13 @@ def parse_args():
                              "to every split (same input as AMCS-TCN 'minmax'); sample = per-sample "
                              "normalisation, same formula as WiFormer v6 --norm=sub (minus the time mean of "
                              "every (ant, sub), / one std per antenna), for the baselines")
+    parser.add_argument("--ut_har_layout", type=str, default="transpose", choices=["transpose", "reshape"],
+                        help="UT_HAR input layout: transpose = (90 channels, 250 time) (default); reshape = "
+                             "data.reshape(N, 90, 250) as the BiMamba code (KUSTTHY), mixes time and channels "
+                             "(only to check that paper's protocol)")
+    parser.add_argument("--ut_har_merge_val_test", action="store_true",
+                        help="UT_HAR: X_val + X_test merged and used as both val and test, as the BiMamba code "
+                             "(checkpoint selected on the test data; only to check that paper's protocol)")
     parser.add_argument("--sshar_norm", type=str, default="zscore", choices=["zscore", "minmax_train", "sample"],
                         help="SSHAR input scaling of the loader: zscore = one global mean / std of the TRAIN "
                              "split (default); minmax_train = one global min / max of the TRAIN split applied "
@@ -564,6 +571,10 @@ def main():
     dataset_kwargs["split_mode"] = args.split_mode
     if args.dataset == "ut_har" and args.ut_har_norm == "minmax_train":
         dataset_kwargs["norm_type"] = "minmax_train"
+    if args.dataset == "ut_har" and args.ut_har_layout != "transpose":
+        dataset_kwargs["ut_har_layout"] = args.ut_har_layout
+    if args.dataset == "ut_har" and args.ut_har_merge_val_test:
+        dataset_kwargs["ut_har_merge_val_test"] = True
     if args.dataset == "ut_har" and args.ut_har_norm == "sample":
         if args.model.startswith("wiformer"):
             raise ValueError("--ut_har_norm=sample is for the baselines; WiFormer normalises every sample itself "

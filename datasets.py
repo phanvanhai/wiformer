@@ -247,10 +247,18 @@ class UTHARDataset(Dataset):
         data_min=None,
         data_max=None,
         shape_option="2d",
+        layout="transpose",
     ):
 
         self.root_dir = Path(root_dir)
-        self.split = split
+        self.split = split                            # train | val | test | val_test (X_val + X_test merged)
+        if layout not in ("transpose", "reshape"):
+            raise ValueError(f"UT_HAR layout must be 'transpose' or 'reshape', got {layout!r}")
+        # transpose: (N, 250, 90) -> (N, 90 channels, 250 time) ; reshape: data.reshape(N, 90, 250) as the
+        # BiMamba code (KUSTTHY), which mixes time and channels (only for checking that paper's protocol)
+        self.layout = layout
+        if layout == "reshape" and (shape_option != "2d" or (normalize and norm_type == "sample")):
+            raise ValueError("UT_HAR layout='reshape' has no (antenna, sub) axes: only 2d input, no 'sample' norm")
         self.normalize = normalize
         self.norm_type = norm_type
         self.mean = mean
@@ -268,13 +276,13 @@ class UTHARDataset(Dataset):
 
     # --------------------------------------------------------
 
-    def _find_ut_har_dir(self):
+    def _find_ut_har_dir(self, split=None):
         """
         Locate the folder that contains data/X_{split}.csv and label/y_{split}.csv.
         Accepts root_dir pointing at the parent of UT_HAR, at UT_HAR itself,
         or anywhere above it (e.g. a Kaggle input dir with nested folders).
         """
-        fname = f"X_{self.split}.csv"
+        fname = f"X_{split or self.split}.csv"
         for cand in (self.root_dir / "UT_HAR", self.root_dir):
             if (cand / "data" / fname).exists():
                 return cand
@@ -290,9 +298,15 @@ class UTHARDataset(Dataset):
         )
 
     def load_data(self):
-        base = self._find_ut_har_dir()
-        data_file = base / "data" / f"X_{self.split}.csv"
-        label_file = base / "label" / f"y_{self.split}.csv"
+        splits = ["val", "test"] if self.split == "val_test" else [self.split]
+        xs, ys = zip(*(self._load_split(s) for s in splits))
+        self.X = np.concatenate(xs).astype(np.float32)
+        self.y = np.concatenate(ys).astype(np.int64)
+
+    def _load_split(self, split):
+        base = self._find_ut_har_dir(split)
+        data_file = base / "data" / f"X_{split}.csv"
+        label_file = base / "label" / f"y_{split}.csv"
 
         if not label_file.exists():
             raise FileNotFoundError(label_file)
@@ -303,7 +317,7 @@ class UTHARDataset(Dataset):
         # Raw data shape: (N, 250, 90) = (N, time, subcarrier)
         # Transpose to (N, 90, 250) = (N, subcarrier, time)
         # to match model input format (C, T)
-        x = x.transpose(0, 2, 1)
+        x = x.transpose(0, 2, 1) if self.layout == "transpose" else x.reshape(len(x), 90, 250)
 
         with open(label_file, "rb") as f:
             y = np.load(f)
@@ -311,9 +325,7 @@ class UTHARDataset(Dataset):
         # one-hot -> class index
         if len(y.shape) > 1:
             y = np.argmax(y, axis=1)
-
-        self.X = x.astype(np.float32)
-        self.y = y.astype(np.int64)
+        return x, y
 
     # --------------------------------------------------------
     def __len__(self):
@@ -1218,6 +1230,7 @@ def load_dataset(
                 data_min=data_min,
                 data_max=data_max,
                 shape_option=kwargs.get("shape_option", "2d"),
+                layout=kwargs.get("ut_har_layout", "transpose"),
             )
 
     # =======================================================
@@ -1296,8 +1309,13 @@ def load_dataset(
         )
 
     train_dataset = make("train")
-    val_dataset = make("val")
-    test_dataset = make("test")
+    if name == "ut_har" and kwargs.get("ut_har_merge_val_test"):
+        # protocol of the BiMamba code (KUSTTHY): X_val + X_test merged, used as both val and test
+        # (checkpoint selection on the test data; only for checking that paper's number)
+        val_dataset = test_dataset = make("val_test")
+    else:
+        val_dataset = make("val")
+        test_dataset = make("test")
 
     # =======================================================
     for split_name, ds in (("train", train_dataset), ("val", val_dataset), ("test", test_dataset)):
