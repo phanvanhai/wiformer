@@ -1,19 +1,18 @@
 """
-UT-HAR run of the original BiMamba code (KUSTTHY, orig/), to check the ~99 % of the paper.
+UT-HAR run of our BiMamba (models/bimamba.py, as in all our baseline results) with the EVALUATION PROTOCOL of the
+original BiMamba code (KUSTTHY, orig/), to check whether the ~99 % of the paper comes from that protocol.
 
-Same as `python orig/run.py --dataset UT`, using the original files unchanged (orig/dataset.py, orig/train_and_test.py,
-orig/bidirectional_mamba.py):
+Same as `python orig/run.py --dataset UT` except the model, using the original files unchanged for data and training
+(orig/dataset.py, orig/train_and_test.py):
   data      : UT_HAR_dataset(root): every file reshaped (N, 250, 90) -> (N, 90, 250) and min-max scaled by its OWN
               min / max (X_train, X_val, X_test separately)
   split     : train = X_train; "val" = test = X_val + X_test (996)
   loaders   : train batch 128, shuffle, drop_last=True; test batch 128
-  model     : FusionModel(depth 8, embed_dim 90, channels 250, classes 7, in/out 90, kernel 5), Vim bimamba "v1"
+  model     : OUR BiMamba (models/bimamba.py, ut_har config = the run.py sizes: depth 8, embed_dim 90,
+              channels 250, in/out 90, kernel 5, groups 3; standard mamba_ssm, no Vim "v1" mixer), 596,257 params
   training  : CrossEntropyLoss, Adam lr 1e-3, 100 epochs, no scheduler, no checkpoint; every epoch prints the
               accuracy on val+test; then test() and val() of the LAST epoch model
-Only changes, none of them numerical:
-  - Vim "v1" Mamba from vim_mamba.py (the Vim fork of mamba_ssm is not installable on Kaggle)
-  - run.py bug: FusionModel uses an undefined global `groups` and run.py passes `Group = Group` (NameError):
-    groups = 3, the UT value of run.py
+Other changes, none of them numerical:
   - data root from the command line, DataLoader num_workers (32 in run.py), optional seed (run.py sets none),
     tqdm bars off (TQDM_DISABLE), log copied to <out>/log.txt
 Outputs (in --out): log.txt, history.csv (per epoch, as printed by the original code), summary.json
@@ -32,7 +31,7 @@ import time
 
 os.environ.setdefault("TQDM_DISABLE", "1")
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))              # repo root (models/)
 sys.path.insert(0, os.path.join(HERE, "orig"))
 
 import numpy as np
@@ -53,25 +52,6 @@ class Tee:
         self.out.flush()
 
 
-def self_check(device):
-    """vim_mamba v1 with the CUDA scan == the same formula with the pure-PyTorch reference scan."""
-    from mamba_ssm.ops.selective_scan_interface import selective_scan_ref
-    import vim_mamba
-    torch.manual_seed(0)
-    m = vim_mamba.MambaV1(90, bimamba_type="v1", layer_idx=0).to(device)
-    h = torch.randn(4, 252, 90, device=device)
-    with torch.no_grad():
-        out = m(h)
-        xz = (m.in_proj.weight @ h.reshape(-1, 90).t()).reshape(-1, 4, 252).permute(1, 0, 2)
-        ref = vim_mamba.bimamba_v1(xz, m.conv1d.weight, m.conv1d.bias, m.x_proj.weight, m.dt_proj.weight,
-                                   m.out_proj.weight, m.out_proj.bias, -torch.exp(m.A_log.float()),
-                                   -torch.exp(m.A_b_log.float()), m.D.float(), m.dt_proj.bias.float(),
-                                   scan=selective_scan_ref)
-    d = (out - ref).abs().max().item()
-    print(f"self-check v1 (CUDA scan vs reference scan): max |diff| = {d:.2e}", flush=True)
-    assert d < 1e-3, "v1 mixer does not match the reference"
-
-
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--root", required=True, help="directory containing UT_HAR/data and UT_HAR/label")
@@ -90,15 +70,9 @@ def main():
         torch.manual_seed(args.seed)
         torch.cuda.manual_seed_all(args.seed)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    if device.type == "cuda":
-        self_check(device)
-
-    import vim_mamba
-    vim_mamba.patch()                                   # before importing the original model file
-    import bidirectional_mamba as bm
-    from dataset import UT_HAR_dataset
-    from train_and_test import train, test, val
-    bm.groups = 3                                       # run.py bug (undefined `groups`), UT value of run.py
+    from models.bimamba import BiMamba
+    from dataset import UT_HAR_dataset                  # orig/
+    from train_and_test import train, test, val         # orig/
 
     # ---- run.py, dataset == 'UT' ----
     data = UT_HAR_dataset(args.root)
@@ -110,8 +84,7 @@ def main():
     train_loader = torch.utils.data.DataLoader(train_set, batch_size=128, shuffle=True, drop_last=True,
                                                num_workers=args.workers)
     test_loader = torch.utils.data.DataLoader(test_set, batch_size=128, shuffle=False, num_workers=args.workers)
-    fusion_model = bm.FusionModel(depth=8, embed_dim=90, channels=250, num_classes=7, in_channels=90,
-                                  out_channels=90, kernel_size=5).to(device)
+    fusion_model = BiMamba((90, 250), 7, dataset="ut_har").to(device)    # our model, run.py sizes
     n_params = sum(p.numel() for p in fusion_model.parameters())
     print(f"train {len(train_set)} | val+test {len(test_set)} | params {n_params:,}", flush=True)
     criterion = nn.CrossEntropyLoss()

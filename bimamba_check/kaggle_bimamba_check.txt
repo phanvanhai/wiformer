@@ -1,18 +1,17 @@
 ############################################################################
-# KAGGLE - Kiểm chứng BiMamba (KUSTTHY) trên UT-HAR bằng CODE GỐC: 2 ô code
+# KAGGLE - Kiểm chứng BiMamba trên UT-HAR: mô hình BiMamba CỦA MÌNH + protocol đánh giá của CODE GỐC: 2 ô code
 #   CELL 1: cấu hình + lấy code + cài mamba (chỉ sửa phần cấu hình)
 #   CELL 2: chạy + tổng hợp + đóng gói Output (không sửa)
 # Nhánh bimamba_ut_check, thư mục bimamba_check/ (xem README.md ở đó).
 #
-# Giống hệt `python run.py --dataset UT` của repo gốc: dataset.py / train_and_test.py / bidirectional_mamba.py
-#   giữ nguyên file; reshape(N, 90, 250); min-max theo TỪNG file; val = test = X_val + X_test (996);
+# Mô hình: models/bimamba.py (giống mọi kết quả baseline của mình, 596,257 tham số).
+# Protocol giống hệt `python run.py --dataset UT` của repo gốc (dataset.py / train_and_test.py giữ nguyên file):
+#   reshape(N, 90, 250); min-max theo TỪNG file; val = test = X_val + X_test (996);
 #   batch 128, drop_last, Adam 1e-3, 100 epoch, không scheduler, không class weight, không checkpoint.
-#   Mamba "v1" của Vim (quét 2 chiều trong mỗi block) viết lại trên mamba_ssm chuẩn (vim_mamba.py),
-#   có self-check trên GPU ở đầu mỗi run.
 #
 # Settings: GPU T4 (hoặc P100), Internet On.
 # Add Input: ut-har + dataset chứa wheel mamba_ssm-*.whl (không có thì tự biên dịch ~50 phút).
-# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_bimamba_orig_ut_seed<...>.zip
+# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_bimamba_origprotocol_ut_seed<...>.zip
 ############################################################################
 
 
@@ -31,7 +30,7 @@ from pathlib import Path
 T_START = time.time()
 CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
 assert Path(UT_ROOT, 'UT_HAR', 'data').is_dir(), f'Không thấy {UT_ROOT}/UT_HAR/data'
-RUN_TAG = 'bimamba_orig_ut_seed' + '-'.join(map(str, SEEDS)) + ('' if EPOCHS == 100 else f'_ep{EPOCHS}')
+RUN_TAG = 'bimamba_origprotocol_ut_seed' + '-'.join(map(str, SEEDS)) + ('' if EPOCHS == 100 else f'_ep{EPOCHS}')
 print('RUN_TAG =', RUN_TAG)
 
 subprocess.run(['rm', '-rf', CODE_DIR], check=True)
@@ -50,11 +49,11 @@ else:
 
 
 # ============================== CELL 2 ==============================
-RESULT_BASE = f'{OUTPUT}/results/bimamba_orig_ut'
+RESULT_BASE = f'{OUTPUT}/results/bimamba_origprotocol_ut'
 os.makedirs(RESULT_BASE, exist_ok=True)
 
 def zip_results():
-    z = shutil.make_archive(f'{OUTPUT}/results_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'bimamba_orig_ut')
+    z = shutil.make_archive(f'{OUTPUT}/results_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'bimamba_origprotocol_ut')
     print(z, f'{os.path.getsize(z) / 1e6:.1f} MB', flush=True)
 
 for s in SEEDS:

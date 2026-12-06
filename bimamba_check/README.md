@@ -1,10 +1,9 @@
-# BiMamba (KUSTTHY) on UT-HAR with the original code
+# BiMamba on UT-HAR: our model, the original evaluation protocol
 
-Goal: check whether the ~99 % reported for BiMamba on UT-HAR comes from its evaluation protocol.
+Goal: check whether the ~99 % reported for BiMamba on UT-HAR comes from its evaluation protocol. The model is kept as in all our baseline results (`models/bimamba.py`); only the protocol is the original one.
 
-- `orig/`: the original repo files, unchanged (github.com/KUSTTHY/WiFi-Signal-based-Human-Activity-Recognition-using-Bidirectional-Mamba-State-Space-Models, Apache-2.0, see `orig/LICENSE`).
-- `vim_mamba.py`: the Vim "v1" bidirectional Mamba mixer (`bimamba_type="v1"`, which the original model uses and which exists only in the Vim fork of mamba_ssm), re-implemented on the standard mamba_ssm as Vim's `bimamba_inner_ref`.
-- `run_ut.py`: `run.py --dataset UT`, with the original data loading, split, loaders, model and train / test functions. The only changes are non-numerical; they are listed in its docstring.
+- `orig/`: the original repo files, unchanged (github.com/KUSTTHY/WiFi-Signal-based-Human-Activity-Recognition-using-Bidirectional-Mamba-State-Space-Models, Apache-2.0, see `orig/LICENSE`). `dataset.py` and `train_and_test.py` are used as they are; `run.py` and `bidirectional_mamba.py` are kept for reference only.
+- `run_ut.py`: `run.py --dataset UT` with our BiMamba in place of the original model. The other changes are non-numerical; they are listed in its docstring.
 - `kaggle_bimamba_check.txt`: Kaggle notebook (2 cells).
 
 Original protocol: per-file min-max, `reshape(N, 90, 250)`, val = test = X_val + X_test (996 samples), batch 128 with drop_last, Adam 1e-3, 100 epochs, no scheduler, no class weights, no checkpoint (the last-epoch model is tested, but the accuracy on val+test is printed every epoch).
@@ -15,4 +14,4 @@ Original protocol: per-file min-max, `reshape(N, 90, 250)`, val = test = X_val +
 - `acc_max`: the best of the per-epoch accuracies (what you would get by picking the best epoch on the test data).
 - `acc_exact_last`: sample-level accuracy of the last-epoch model.
 
-Difference from the `baselines` branch BiMamba (models/bidirectional_mamba.py): that port drops `bimamba_type="v1"`, so its mixers scan in one direction only (bidirectionality comes only from the layer pairs), and it has 8 x 180 x 16 = 23,040 fewer parameters on UT-HAR (no `A_b_log`).
+Note: the original model creates its Mamba blocks with `bimamba_type="v1"` (Vim fork of mamba_ssm: each mixer also scans backwards, extra `A_b_log`). `models/bidirectional_mamba.py` drops it, which gives 23,040 fewer parameters on UT-HAR.
