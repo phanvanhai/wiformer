@@ -295,7 +295,7 @@ Cùng split SenseFi, cùng đầu vào min-max toàn cục theo tập train, cù
 
 BiMamba, seed 2024: huấn luyện phân kỳ ở epoch 19 (accuracy train rơi về khoảng 30 % và không hồi lại), checkpoint tốt nhất là epoch 18; bốn seed còn lại trung bình 96.45 %.
 
-Bài gốc của AMCS-TCN báo 98.72 % trên dataset riêng 10 lớp, chia ngẫu nhiên 80/20; bài gốc của BiMamba báo khoảng 99 % trên UT-HAR với tập val và test gộp làm một, dùng cả để theo dõi huấn luyện lẫn để báo cáo. Vì khác giao thức nên không so trực tiếp được. **[chờ: kết quả chạy lại BiMamba theo giao thức của code gốc]**
+Bài gốc của AMCS-TCN báo 98.72 % trên dataset riêng 10 lớp, chia ngẫu nhiên 80/20; bài gốc của BiMamba báo khoảng 99 % trên UT-HAR với tập val và test gộp làm một, dùng cả để theo dõi huấn luyện lẫn để báo cáo. Vì khác giao thức nên không so trực tiếp được. Chạy lại BiMamba theo đúng giao thức của code gốc (dùng nguyên các file đọc dữ liệu và huấn luyện của code gốc: `reshape(N, 90, 250)`, min-max riêng cho từng file, val = test = X_val + X_test, batch 128, không scheduler, không class weight, báo cáo mô hình ở epoch cuối; 1 seed), BiMamba đạt 97.73 % ở epoch cuối, cũng là mức cao nhất trong 100 epoch, và không epoch nào đạt 98 %. Giao thức gốc vì vậy cho cao hơn giao thức của chúng tôi khoảng 2 điểm (95.60 % cùng seed), nhưng không giải thích hết con số 99 %; phần còn lại có thể đến từ lớp Mamba quét hai chiều của bản gốc (mục 4.5).
 
 **Nhận xét:**
 - **Trên split ngẫu nhiên, các mô hình mạnh đều nằm trong khoảng 1.4 điểm** (97.2–98.6 %). ResNet1D và CNN-GRU cao hơn WiFormer 0.96 và 0.68 điểm (Welch t-test p ≈ 0.001 và 0.005), nhưng lớn hơn WiFormer 16 và 4 lần về tham số.
@@ -599,7 +599,7 @@ python ablation.py --model=wiformer_v6 --data_root=<UT_HAR> --dataset=ut_har --v
 - Kết quả: `results/v6/`, bảng ánh xạ thư mục → mục bài báo trong `results/v6/README.md`:
   - `ut_har/`: `minmax_cw_5seeds` (chính), `minmax_nocw_5seeds`, `zscore_cw_5seeds`, `groupE_3views_k3l6_5seeds`, `groupE_3views_k3l3_5seeds`;
   - `sshar_cross_user/`: `zscore` (full + ablation, chuyển phòng trong `*_full/transfer_room01`), `minmax`, `extra` (`full_level`, `k2_nobias`), `summary`, `baselines/{zscore,minmax}` (kèm `summary_table.md` và chuyển phòng trong `<norm>/summary/transfer_room01_<model>.md`);
-  - `ut_har/baselines/{zscore,minmax}` (kèm `summary_table.md`).
+  - `ut_har/baselines/{zscore,minmax}` (kèm `summary_table.md`), `ut_har/baselines/_check_bimamba_protocol` (BiMamba theo giao thức của code gốc, nhánh `bimamba_ut_check`).
   
   Thư mục `results/` không nằm trong git.
 - Hình 1–5 và các script vẽ nằm trong `doc/` (không nằm trong git): `doc/src/draw_v6_paper_figs.py` (Hình 1–2), `doc/src/draw_v6_block_figs.py` (Hình 3–5), `doc/src/compute_speed_spectra.py` (dữ liệu phổ cho Hình 4).
