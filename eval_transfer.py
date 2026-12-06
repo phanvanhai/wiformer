@@ -85,7 +85,7 @@ class AMCSWrapper(torch.nn.Module):
         return self.model(x.float())
 
 
-BASELINES = ("cnn_gru", "resnet1d", "bimamba", "vit", "that")
+BASELINES = ("cnn_gru", "resnet1d", "bimamba", "vit", "that", "amcs")   # amcs = AMCS-TCN of main.py (common recipe)
 
 
 class BaselineWrapper(torch.nn.Module):

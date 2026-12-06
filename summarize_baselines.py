@@ -3,10 +3,8 @@ Baselines vs WiFormer v6 on SSHAR-ESP, cross-user 5 folds, two normalisations (o
 
 Sources (run folders <dataset>_user_c<fold>_<variant>, found with summarize_folds.find_runs):
   baselines : <baselines_root>/zscore  and  <baselines_root>/minmax     variants = --models
+              (default ResNet1D, CNN-GRU, THAT, AMCS-TCN = 'amcs', all trained by main.py with the common recipe)
   WiFormer  : <wiformer_root>/zscore   (variant full)  and  <wiformer_root>/minmax  (variant minmax)
-  AMCS-TCN  : <amcs_root> (amsc-tcn/code/results/v2), variants amcs_tcn_zscore_rx (per-sample, same formula as
-              WiFormer --norm sub) and amcs_tcn (min-max of the train split); own training recipe of AMCS-TCN.
-              FLOPs are not stored there: given by --amcs_gflops (2 x 0.50 G MACs).
 
 Per (model, normalisation), mean ± std (sample std, as summarize_folds.py) over the folds found:
   accuracy on the 6 actions, accuracy on 7 classes, macro-F1 on 7 classes (from test/predictions.csv),
@@ -14,12 +12,11 @@ Per (model, normalisation), mean ± std (sample std, as summarize_folds.py) over
 Missing folds are listed. Output: <baselines_root>/summary_table.{md,csv}
 
 --dataset ut_har: same table over the 5 seeds of UT-HAR (accuracy, macro-F1, mean ± std with ddof=0 as the
-paper), runs <baselines_root>/<norm>/ut_har_<model>_s<seed>; WiFormer v6 = results/v6/ut_har/{minmax,zscore}_cw_5seeds;
-AMCS-TCN = results/tong_hop/amcs_tcn-ut_5seeds_nofilter (min-max) and amsc-tcn results/v2 ..._zscore_rx.
+paper), runs <baselines_root>/<norm>/ut_har_<model>_s<seed>; WiFormer v6 = results/v6/ut_har/{minmax,zscore}_cw_5seeds.
 
 Usage:
   python summarize_baselines.py [--baselines_root results/baselines/sshar_cross_user]
-                                [--wiformer_root results/v6/sshar_cross_user] [--models cnn_gru bimamba resnet1d]
+                                [--wiformer_root results/v6/sshar_cross_user] [--models resnet1d cnn_gru that amcs]
 """
 
 import argparse
@@ -56,8 +53,6 @@ def collect(runs, dataset="sshar_esp"):
         out["a7"].append(np.mean(p == t))
         out["f1"].append(macro_f1(t, p))
         mpath = os.path.join(runs[f], "metrics.json")
-        if not os.path.exists(mpath):                         # AMCS-TCN repo: <run>/test/metrics.json
-            mpath = os.path.join(runs[f], "test", "metrics.json")
         if os.path.exists(mpath):
             m = json.load(open(mpath))
             if m.get("best_val_acc") is not None:
@@ -92,12 +87,7 @@ def main_ut(args):
     def wif(root, prefix, seed):
         return ours(root, prefix if seed == 42 else f"{prefix}_s{seed}")
 
-    def amcs(root, seed):                    # AMCS-TCN repo: <root>/AMCS_TCN_FC/seed_<s>/{predictions,metrics}
-        d = os.path.join(root, "AMCS_TCN_FC", f"seed_{seed}")
-        return (os.path.join(d, "predictions.csv"), os.path.join(d, "metrics.json"))
-
-    src = {"amcs_tcn": {"zscore": {s: amcs(args.amcs_ut_zscore, s) for s in UT_SEEDS},
-                        "minmax": {s: amcs(args.amcs_ut_minmax, s) for s in UT_SEEDS}}}
+    src = {}
     for m in args.models:
         src[m] = {n: {s: ours(os.path.join(args.baselines_root, n), f"ut_har_{m}_s{s}") for s in UT_SEEDS}
                   for n, _ in NORMS}
@@ -108,7 +98,7 @@ def main_ut(args):
                    for s in UT_SEEDS}}
 
     rows, missing = [], []
-    for model in ["amcs_tcn"] + args.models + ["wiformer_v6"]:
+    for model in args.models + ["wiformer_v6"]:
         for norm, norm_name in NORMS:
             acc, f1, val, times, params, flops, seeds = [], [], [], [], None, None, []
             for seed, (pred, met) in src[model][norm].items():
@@ -127,8 +117,6 @@ def main_ut(args):
                     tt = m.get("training_time", m.get("train_time_s"))
                     if tt is not None:
                         times.append(tt / 3600)
-            if model == "amcs_tcn" and seeds:
-                flops = args.amcs_ut_gflops * 1e9
             lost = [s for s in UT_SEEDS if s not in seeds]
             if lost:
                 missing.append(f"{model} / {norm}: missing seed(s) {lost}")
@@ -147,7 +135,7 @@ def main_ut(args):
     lines = ["# UT-HAR, SenseFi split, 5 seeds, class weights 1,1,0.8,1,0.8,1.5,2: baselines vs WiFormer v6\n",
              "| " + " | ".join(names) + " |", "|" + "---|" * len(names)]
     lines += ["| " + " | ".join(r[k] for k in hdr) + " |" for r in rows]
-    lines.append("\nMean ± std over seeds (ddof = 0). AMCS-TCN: own training recipe (StepLR, early stopping).")
+    lines.append("\nMean ± std over seeds (ddof = 0). Every model: the common training recipe.")
     if missing:
         lines.append("\n**Missing:**\n" + "\n".join(f"- {s}" for s in missing))
     text = "\n".join(lines)
@@ -168,14 +156,8 @@ def main():
                     help="default results/baselines/sshar_cross_user (SSHAR) | results/baselines/ut_har (UT_HAR)")
     ap.add_argument("--wiformer_root", default=None,
                     help="default results/v6/sshar_cross_user (SSHAR) | results/v6/ut_har (UT_HAR)")
-    ap.add_argument("--models", nargs="+", default=["cnn_gru", "bimamba", "resnet1d", "vit", "that"])
-    ap.add_argument("--amcs_root", default=os.path.join("..", "amsc-tcn", "code", "results", "v2"))
-    ap.add_argument("--amcs_gflops", type=float, default=1.0, help="AMCS-TCN FLOPs / sample (G), not in its metrics")
+    ap.add_argument("--models", nargs="+", default=["resnet1d", "cnn_gru", "that", "amcs"])
     ap.add_argument("--dataset", default="sshar_esp", choices=["sshar_esp", "ut_har"])
-    ap.add_argument("--amcs_ut_minmax", default=os.path.join("results", "tong_hop", "amcs_tcn-ut_5seeds_nofilter"))
-    ap.add_argument("--amcs_ut_zscore", default=os.path.join(
-        "..", "amsc-tcn", "code", "results", "v2", "UT_HAR_AMCS_TCN_FC_p10_seed42-3407-1024-2024-0_zscore_rx"))
-    ap.add_argument("--amcs_ut_gflops", type=float, default=0.14, help="AMCS-TCN UT_HAR FLOPs / sample (G)")
     args = ap.parse_args()
     sub = "sshar_cross_user" if args.dataset == "sshar_esp" else "ut_har"
     args.baselines_root = args.baselines_root or os.path.join("results", "baselines", sub)
@@ -194,20 +176,12 @@ def main():
         root = os.path.join(args.wiformer_root, norm)
         runs = find_runs(root, args.dataset, [variant]) if os.path.isdir(root) else {variant: {}}
         sources.append(("wiformer_v6", norm, runs[variant]))
-    amcs_v = {"zscore": "amcs_tcn_zscore_rx", "minmax": "amcs_tcn"}
-    runs = (find_runs(args.amcs_root, args.dataset, list(amcs_v.values())) if os.path.isdir(args.amcs_root)
-            else {v: {} for v in amcs_v.values()})
-    for norm, variant in amcs_v.items():
-        sources.append(("amcs_tcn", norm, runs[variant]))
-
-    order = ["amcs_tcn"] + args.models + ["wiformer_v6"]
+    order = args.models + ["wiformer_v6"]
     rows, missing = [], []
     for model in order:
         for norm, norm_name in NORMS:
             runs = next(r for m, n, r in sources if m == model and n == norm)
             c = collect(runs, args.dataset)
-            if model == "amcs_tcn" and c["folds"]:
-                c["flops"] = args.amcs_gflops * 1e9
             lost = [f for f in FOLDS if f not in c["folds"]]
             if lost:
                 missing.append(f"{model} / {norm}: missing fold(s) {lost}")

@@ -25,6 +25,7 @@ SUPPORTED_MODELS = [
     "wiformer_v6",
     "bimamba",
     "that",
+    "amcs",
 ]
 
 
@@ -122,6 +123,14 @@ def get_model(model_name, input_shape, num_classes, **kwargs):
     if model_name == "that":
         from .that import THAT
         return THAT(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "amcs":
+        from .amcs_tcn import AMCS
+        return AMCS(
             input_shape=input_shape,
             num_classes=num_classes,
             **kwargs,

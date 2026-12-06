@@ -101,6 +101,7 @@ def parse_args():
             "wiformer_v6",
             "bimamba",
             "that",
+            "amcs",
         ],
         help="Model name",
     )
