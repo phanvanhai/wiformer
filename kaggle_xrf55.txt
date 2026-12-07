@@ -26,7 +26,7 @@
 # Phiên X1 cho một fold (mỗi notebook = 1 phiên, mỗi biến gán MỘT lần):
 #   phiên A: RUNS = ['wiformer_v6/sample']                                                      (~5 h, ước lượng)
 #   phiên B: RUNS = ['resnet1d/sample', 'resnet1d/raw', 'cnn_gru/sample', 'that/sample', 'amcs/sample'] (~8 h)
-# Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử); AMCS 9 luồng nên thử '--epochs 3' xem acc train tăng.
+# Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử). AMCS trên XRF55: 3 luồng (1 RX) x 90 kênh.
 # Chạy tiếp phiên sau: thêm Output phiên trước làm Input, PREV_RESULTS = thư mục results/v7/xrf55 của phiên đó
 #   (run đã có test/predictions.csv được bỏ qua).
 ############################################################################

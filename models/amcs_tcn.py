@@ -6,7 +6,8 @@ Only the training recipe differs from that repo: here AMCS-TCN is trained with t
 (Adam 1e-3, batch 32, 100 epochs, warmup 5 + cosine, no Gaussian jitter, no early stopping).
 
 AMCS wraps it for the input of main.py, (B, R*S, T) stream-major (channel = r * S + s), and reshapes it to the
-(B, R, T, S) input of AMCS-TCN: one MCS-FMFA stream per RX / antenna stream. The normalisation is done by the
+(B, R, T, S) input of AMCS-TCN: one MCS-FMFA stream per antenna (UT, SSHAR) or per RX (XRF55, 3 antennas x 30
+sub = 90 channels per stream). The normalisation is done by the
 loader (--sshar_norm / --ut_har_norm), as for the other baselines.
 """
 
@@ -17,7 +18,10 @@ import torch.nn as nn
 AMCS_CFG = {
     "ut_har": dict(n_streams=3, n_sub=30),
     "sshar_esp": dict(n_streams=3, n_sub=56),
-    "xrf55": dict(n_streams=9, n_sub=30),             # one stream per RX-antenna link (3 RX x 3 antennas)
+    # one stream per RX, 90 channels = 3 antennas x 30 sub (loader order (RX, ant, sub)). Not 9 RX-antenna streams:
+    # FCA multiplies every stream (each weighted ~1/n), 9 factors shrink f2 below the BatchNorm eps and the
+    # model collapses to one class in eval mode (X1 check, 15 epochs). 3 streams as in the paper / SSHAR / UT.
+    "xrf55": dict(n_streams=3, n_sub=90),
 }
 import torch.nn.functional as F
 
