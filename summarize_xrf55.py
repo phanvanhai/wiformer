@@ -8,7 +8,7 @@ Runs (main.py --run_dir): <root>/<norm>/xrf55_user_c<fold>_<model>  or  <root>/<
 Table 1, test set (mean ± sample std over folds): accuracy, macro-F1, best val accuracy, params, GFLOPs / sample,
   training time.
 Table 2, zero-shot scenes 2-4 (new environment, no retraining): accuracy per scene and all scenes, then by subject:
-  A = subject not in the fold's train set (new person + new scene), C = subject ID in the fold's train set
+  A = subject not in the fold's train set (new person + new scene), B = subject ID in the fold's train set
   (scenes 2-4 reuse scene-1 IDs, different recordings).
 Output: <root>/summary_table.{md,csv}
 
@@ -72,7 +72,7 @@ def find_runs(root):
 
 def collect(runs):
     c = {"folds": sorted(runs), "acc": [], "f1": [], "val": [], "params": None, "flops": None, "time_h": [],
-         "scene": {s: [] for s in SCENES}, "scene_all": [], "A": [], "C": []}
+         "scene": {s: [] for s in SCENES}, "scene_all": [], "A": [], "B": []}
     for f in c["folds"]:
         run = runs[f]
         t, p, _, n = read_split(run, "test")
@@ -104,8 +104,30 @@ def collect(runs):
             if (~seen).any():
                 c["A"].append(ok[~seen].mean())
             if seen.any():
-                c["C"].append(ok[seen].mean())
+                c["B"].append(ok[seen].mean())
     return c
+
+
+BEST1 = {"acc": max, "macro_f1": max, "val_acc": max, "params": min, "gflops": min, "train_h": min}
+
+
+def lead(v):
+    """Leading number of a cell ("57.85 ± 4.30", "465,966"), None for "-"."""
+    try:
+        return float(v.split(" ")[0].replace(",", ""))
+    except ValueError:
+        return None
+
+
+def md_rows(rows, keys, best):
+    """Markdown rows, best value of every column in `best` (max or min) in bold."""
+    top = {}
+    for k, f in best.items():
+        vals = [lead(r[k]) for r in rows if lead(r[k]) is not None]
+        if vals:
+            top[k] = f(vals)
+    return ["| " + " | ".join(f"**{r[k]}**" if k in top and lead(r[k]) == top[k] else r[k] for k in keys) + " |"
+            for r in rows]
 
 
 def main():
@@ -137,21 +159,22 @@ def main():
                 "model": m, "norm": n,
                 **{s: fmt_ms(c["scene"][s]) if c["scene"][s] else "-" for s in SCENES},
                 "all": fmt_ms(c["scene_all"]),
-                "A": fmt_ms(c["A"]) if c["A"] else "-", "C": fmt_ms(c["C"]) if c["C"] else "-",
+                "A": fmt_ms(c["A"]) if c["A"] else "-", "B": fmt_ms(c["B"]) if c["B"] else "-",
             })
 
     h1 = ["model", "norm", "folds", "acc", "macro_f1", "val_acc", "params", "gflops", "train_h"]
     n1 = ["Model", "Norm", "Folds", "Accuracy", "Macro-F1", "Best val acc", "Params", "GFLOPs / sample",
           "Train time (h)"]
-    h2 = ["model", "norm", *SCENES, "all", "A", "C"]
-    n2 = ["Model", "Norm", "Scene 2", "Scene 3", "Scene 4", "Scenes 2-4", "A: new subject", "C: subject ID in train"]
+    h2 = ["model", "norm", *SCENES, "all", "A", "B"]
+    n2 = ["Model", "Norm", "Scene 2", "Scene 3", "Scene 4", "Scenes 2-4", "A: new subject", "B: subject ID in train"]
     lines = [f"# XRF55: {args.root}\n", "## Test set\n",
              "| " + " | ".join(n1) + " |", "|" + "---|" * len(n1)]
-    lines += ["| " + " | ".join(r[k] for k in h1) + " |" for r in rows1]
+    lines += md_rows(rows1, h1, BEST1)
     if rows2:
         lines += ["\n## Zero-shot scenes 2-4 (no retraining)\n", "| " + " | ".join(n2) + " |", "|" + "---|" * len(n2)]
-        lines += ["| " + " | ".join(r[k] for k in h2) + " |" for r in rows2]
-    lines.append("\nMean ± sample std over folds.")
+        lines += md_rows(rows2, h2, {k: max for k in (*SCENES, "all", "A", "B")})
+    lines.append("\nMean ± sample std over folds. Bold: best of the column (highest accuracy, fewest params / "
+                 "GFLOPs / hours).")
     if missing:
         lines.append("\n**Missing:**\n" + "\n".join(f"- {s}" for s in missing))
     text = "\n".join(lines)
