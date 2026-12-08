@@ -20,7 +20,7 @@ Hai mô tả được gộp tuyến tính theo từng khoảnh khắc, có modal
 - **Chuyển phòng** (train `room_02`, test `room_01`, không train lại): 83.2 % với người và phòng đều mới, so với 64.8 % của CNN-GRU, 64.4 % của ResNet1D và 63.0 % của AMCS-TCN.
 - **UT-HAR** (benchmark công khai, chia ngẫu nhiên, 5 seed): WiFormer **97.60 ± 0.28 %**, ngang AMCS-TCN (97.36 %); ResNet1D (98.56 %) và CNN-GRU (98.28 %) cao hơn khoảng 1 điểm nhưng lớn hơn WiFormer 16 và 4 lần, và chính hai mô hình này kém WiFormer 11–13 điểm khi gặp người mới.
 - **Chuẩn hóa:** khi đánh giá chéo người, chuẩn hóa theo mẫu (z-score theo RX) tốt hơn min-max toàn cục ở cả bảy kiến trúc (WiFormer +3.9, các baseline +21 đến +53 điểm): mức biên độ tĩnh là "dấu vân tay" của người và vị trí, giúp khi chia ngẫu nhiên nhưng hại khi gặp người mới. WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn.
-- **Ablation** (chéo người): mọi thành phần đều có đóng góp có ý nghĩa thống kê; thứ tự giữa các khoảnh khắc và việc chia khoảnh khắc quan trọng nhất (6–8 điểm).
+- **Ablation** (chéo người): mọi thành phần đều có đóng góp (bỏ thành phần nào cũng giảm 1.7–7.9 điểm); thứ tự giữa các khoảnh khắc và việc chia khoảnh khắc quan trọng nhất (6–8 điểm).
 
 ---
 
@@ -185,7 +185,6 @@ Classifier: LayerNorm, Dropout(0.1), Linear(D → C). Loss: cross-entropy.
 
 - **SSHAR-ESP, chính: accuracy trên 6 hành động** (chỉ tính mẫu có nhãn thật là hành động; đoán thành "tĩnh" vẫn tính sai). Sáu lớp hành động cân bằng tuyệt đối nên đây là balanced accuracy 6 lớp. Không dùng accuracy 7 lớp làm thước đo chính vì lớp tĩnh (25 % tập test, gần như luôn đúng) thu hẹp khoảng cách giữa các mô hình.
 - **Phụ:** macro-F1 7 lớp, accuracy 7 lớp.
-- **Kiểm định trên SSHAR-ESP: McNemar gộp 5 fold** (số mẫu hành động chỉ A đúng và chỉ B đúng, kiểm định nhị thức chính xác).
 - **UT-HAR:** accuracy và macro-F1, trung bình ± độ lệch chuẩn qua 5 seed (ddof = 0).
 
 ### 4.4 Huấn luyện
@@ -248,17 +247,17 @@ Trong `no_win` và `no_overlap`, Khối 3 giữ 6 lớp để chỉ cách chia k
 | 4 (4, 12) | 95.73 | 96.72 | 49 | 92.7 |
 | **Trung bình** | **92.90 ± 1.78** | **94.66 ± 1.30** | | |
 
-**So sánh với baseline** (cùng giao thức; mỗi mô hình với chuẩn hóa tốt nhất của nó; p là McNemar gộp 4800 mẫu hành động so với WiFormer):
+**So sánh với baseline** (cùng giao thức; mỗi mô hình với chuẩn hóa tốt nhất của nó):
 
-| Mô hình | Chuẩn hóa | 6 hành động | 7 lớp | Macro-F1 7 lớp | p | Params | MACs |
-|---|---|---|---|---|---|---|---|
-| **WiFormer v6** | z-score theo RX | **92.90 ± 1.78** | **94.66 ± 1.30** | **93.79 ± 1.59** | | 453K | 2.38 G |
-| CNN-GRU | z-score theo RX | 81.81 ± 2.91 | 86.31 ± 2.21 | 84.08 ± 2.56 | 5.8e-82 | 2.00 M | 6.71 G |
-| ResNet1D | z-score theo RX | 80.19 ± 7.06 | 84.86 ± 5.65 | 82.15 ± 6.96 | 2.1e-100 | 5.19 M | 0.29 G |
-| ViT | z-score theo RX | 78.98 ± 4.12 | 84.02 ± 3.37 | 81.59 ± 3.87 | 4.9e-113 | 6.56 M | 1.54 G |
-| THAT | z-score theo RX | 75.31 ± 5.59 | 81.44 ± 4.19 | 78.52 ± 4.70 | 2.1e-143 | 15.0 M | 1.37 G |
-| AMCS-TCN | z-score theo RX | 73.83 ± 5.49 | 80.27 ± 4.23 | 77.23 ± 4.93 | 8.4e-177 | 1.42 M | 0.50 G |
-| BiMamba | z-score theo RX | 71.33 ± 4.16 | 78.48 ± 3.13 | 75.06 ± 3.62 | 4.5e-196 | 653K | 0.10 G |
+| Mô hình | Chuẩn hóa | 6 hành động | 7 lớp | Macro-F1 7 lớp | Params | MACs |
+|---|---|---|---|---|---|---|
+| **WiFormer v6** | z-score theo RX | **92.90 ± 1.78** | **94.66 ± 1.30** | **93.79 ± 1.59** | 453K | 2.38 G |
+| CNN-GRU | z-score theo RX | 81.81 ± 2.91 | 86.31 ± 2.21 | 84.08 ± 2.56 | 2.00 M | 6.71 G |
+| ResNet1D | z-score theo RX | 80.19 ± 7.06 | 84.86 ± 5.65 | 82.15 ± 6.96 | 5.19 M | 0.29 G |
+| ViT | z-score theo RX | 78.98 ± 4.12 | 84.02 ± 3.37 | 81.59 ± 3.87 | 6.56 M | 1.54 G |
+| THAT | z-score theo RX | 75.31 ± 5.59 | 81.44 ± 4.19 | 78.52 ± 4.70 | 15.0 M | 1.37 G |
+| AMCS-TCN | z-score theo RX | 73.83 ± 5.49 | 80.27 ± 4.23 | 77.23 ± 4.93 | 1.42 M | 0.50 G |
+| BiMamba | z-score theo RX | 71.33 ± 4.16 | 78.48 ± 3.13 | 75.06 ± 3.62 | 653K | 0.10 G |
 
 Với mọi baseline, z-score theo mẫu tốt hơn min-max toàn cục (mục 5.3), nên bảng dùng z-score.
 
@@ -271,7 +270,7 @@ Accuracy 6 hành động theo fold:
 | Chênh lệch | +21.4 | +18.2 | +16.0 | +11.6 | +28.1 |
 
 **Nhận xét:**
-- **Cùng chuẩn hóa và cùng công thức huấn luyện, chỉ khác kiến trúc**, WiFormer hơn baseline tốt nhất (CNN-GRU) **11.1 điểm** và AMCS-TCN **19.1 điểm**; mọi chênh lệch đều có ý nghĩa thống kê (p < 1e-80). Số mẫu chỉ WiFormer đúng / chỉ baseline đúng: 681 / 149 với CNN-GRU, 754 / 144 với ResNet1D.
+- **Cùng chuẩn hóa và cùng công thức huấn luyện, chỉ khác kiến trúc**, WiFormer hơn baseline tốt nhất (CNN-GRU) **11.1 điểm** và AMCS-TCN **19.1 điểm**.
 - WiFormer cũng ổn định nhất giữa các người: độ lệch chuẩn giữa các fold 1.78, so với 2.91–7.06 của các baseline.
 - WiFormer ít tham số nhất (453K): ít hơn CNN-GRU 4.4 lần, ResNet1D 11 lần, THAT 33 lần. Mô hình lớn hơn không tổng quát tốt hơn sang người mới: THAT (15 M) kém CNN-GRU (2 M) 6.5 điểm.
 - **Khoảng cách lớn nhất nằm ở các hành động tại chỗ** (recall AMCS-TCN → WiFormer): ngồi 63.7 → 91.6, đứng 61.0 → 95.1, cúi 80.8 → 98.6, ngã 84.0 → 97.6, đi 82.4 → 98.2, chạy 71.1 → 76.1, tĩnh 99.6 → 99.9.
@@ -340,32 +339,32 @@ WiFormer theo fold (F0 – F4):
 **Nhận xét:**
 - **Với AMCS-TCN, z-score theo mẫu hơn min-max 21.2 điểm.** Min-max giữ mức biên độ tuyệt đối của từng kênh — "dấu vân tay" của người và vị trí — nên không tổng quát sang người mới.
 - **Các baseline khác cho cùng kết luận, còn mạnh hơn:** chuyển từ z-score sang min-max, ViT giảm 52.9 điểm, CNN-GRU 36.1, THAT 30.0, BiMamba 27.2, ResNet1D 22.3; với min-max, các baseline chỉ còn 26–58 %. ViT (6.6 M tham số) sụp mạnh nhất, fold 0 chỉ còn 21 %: mô hình càng lớn càng dễ học thuộc mức biên độ tĩnh của người train.
-- **Với WiFormer, z-score cũng tốt hơn, nhưng mức chênh nhỏ hơn nhiều: 3.9 điểm** (92.90 so với 89.02; 322 mẫu hành động chỉ z-score đúng, 136 chỉ min-max đúng, McNemar p ≈ 2e-18). Ưu thế của chuẩn hóa theo mẫu vì vậy là thuộc tính của giao thức chéo người, đúng ở cả bảy kiến trúc; đồng thời WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn (−3.9 so với −21 đến −53 điểm). Với min-max, WiFormer (89.0 %) hơn baseline tốt nhất (ResNet1D, 57.9 %) 31 điểm.
+- **Với WiFormer, z-score cũng tốt hơn, nhưng mức chênh nhỏ hơn nhiều: 3.9 điểm** (92.90 so với 89.02). Ưu thế của chuẩn hóa theo mẫu vì vậy là thuộc tính của giao thức chéo người, đúng ở cả bảy kiến trúc; đồng thời WiFormer ít phụ thuộc vào cách chuẩn hóa hơn hẳn (−3.9 so với −21 đến −53 điểm). Với min-max, WiFormer (89.0 %) hơn baseline tốt nhất (ResNet1D, 57.9 %) 31 điểm.
 - **Min-max làm kết quả kém ổn định giữa các người:** độ lệch chuẩn giữa các fold tăng từ 1.78 lên 5.22. Mức giảm tập trung ở fold 0 (−11.4) và fold 4 (−5.9), còn fold 1–3 gần như không đổi: mức biên độ tĩnh chỉ hại khi người test khác xa người train.
 - Recall giảm ở các hành động tại chỗ (ngồi 91.6 → 86.2, đứng 95.1 → 87.4, ngã 97.6 → 92.8) và ở lớp đi (98.2 → 93.8); lớp chạy gần như không đổi (76.1 → 77.1).
 - Một lý do WiFormer ít bị ảnh hưởng: nhánh tốc độ trừ trung bình của từng khoảnh khắc trước khi tính phổ, nên không thấy mức biên độ tĩnh; với min-max, chỉ nhánh tốc độ vẫn đạt trung bình 88.8 % (7 lớp).
 - Bằng chứng bổ sung: thêm trực tiếp mức biên độ của từng kênh vào WiFormer (biến thể `full_level`, fold 0) làm accuracy giảm từ 91.67 xuống 73.75.
-- Chia **một** độ lệch chuẩn cho mỗi luồng RX–anten tốt hơn chia riêng từng subcarrier (+3.6 điểm với AMCS-TCN, p ≈ 5e-7): độ mạnh tương đối giữa các subcarrier có ích.
+- Chia **một** độ lệch chuẩn cho mỗi luồng RX–anten tốt hơn chia riêng từng subcarrier (+3.6 điểm với AMCS-TCN): độ mạnh tương đối giữa các subcarrier có ích.
 - **Đối chiếu với UT-HAR:** trên split ngẫu nhiên, chính mức biên độ tĩnh lại là thông tin mạnh nhất: bỏ nó (z-score) làm mọi mô hình giảm, AMCS-TCN 23.8 điểm, ViT 10.2, BiMamba 9.3, WiFormer 8.4, ResNet1D 7.8, THAT 7.5, CNN-GRU 6.1. Khi người test đã có trong tập train, mức biên độ tĩnh là lối tắt nhận người và vị trí. Với z-score, WiFormer hơn AMCS-TCN 15.6 điểm, ViT 4.6 và BiMamba 4.2 điểm, ngang THAT (−0.5), kém CNN-GRU 3.0 và ResNet1D 1.6 điểm. Hai giao thức cho kết luận ngược nhau về chuẩn hóa; vì vậy chúng tôi dùng min-max cho UT-HAR (để cùng protocol với baseline) và z-score theo RX cho mọi thí nghiệm chéo người, kể cả ablation.
 
 ### 5.4 Ablation
 
-Mọi biến thể đủ 5 fold (4800 mẫu hành động). Δ: chênh lệch accuracy 6 hành động so với `full`. Lỗi tại chỗ / di chuyển: số mẫu bị đoán nhầm **trong cùng nhóm** (ngồi / đứng / cúi / ngã; đi / chạy). "full đúng / B đúng": số mẫu chỉ `full` đúng và chỉ biến thể B đúng. p: McNemar gộp 5 fold.
+Mọi biến thể đủ 5 fold (4800 mẫu hành động). Δ: chênh lệch accuracy 6 hành động so với `full`. Lỗi tại chỗ / di chuyển: số mẫu bị đoán nhầm **trong cùng nhóm** (ngồi / đứng / cúi / ngã; đi / chạy).
 
 **Bảng 1. Ablation trên SSHAR-ESP, chéo người, 5 fold.**
 
-| Nhóm | Biến thể | F0 | F1 | F2 | F3 | F4 | 6 hành động | Macro-F1 | Δ | Lỗi tại chỗ | Lỗi di chuyển | full đúng / B đúng | p |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| | **full** | 91.67 | 91.15 | 92.81 | 93.12 | 95.73 | **92.90 ± 1.78** | **93.81** | | **134** | 180 | | |
-| D | no_win | 86.46 | 83.23 | 86.88 | 90.94 | 85.94 | 86.69 ± 2.77 | 88.54 | −6.21 | 445 | 187 | 458 / 160 | < 1e-4 |
-| D | no_overlap | 86.77 | 89.90 | 91.98 | 92.40 | 94.79 | 91.17 ± 3.01 | 92.34 | −1.73 | 212 | 206 | 197 / 114 | < 1e-4 |
-| D | wo_order | 85.42 | 81.88 | 85.62 | 87.40 | 84.79 | 85.02 ± 2.01 | 86.93 | −7.88 | 499 | 210 | 486 / 108 | < 1e-4 |
-| D | sym_bias | 86.15 | 90.83 | 92.29 | 92.60 | 91.77 | 90.73 ± 2.65 | 91.93 | −2.17 | 239 | 172 | 206 / 102 | < 1e-4 |
-| C | shape_mean | 84.58 | 91.25 | 91.56 | 87.29 | 93.12 | 89.56 ± 3.52 | 90.96 | −3.33 | 275 | 205 | 267 / 107 | < 1e-4 |
-| A | wo_shape | 84.38 | 90.73 | 89.90 | 86.67 | 93.23 | 88.98 ± 3.48 | 90.43 | −3.92 | 267 | 253 | 292 / 104 | < 1e-4 |
-| A | wo_speed | 85.62 | 89.48 | 92.92 | 93.54 | 93.65 | 91.04 ± 3.48 | 92.29 | −1.85 | 187 | 235 | 222 / 133 | < 1e-4 |
-| B | gate | 87.19 | 92.19 | 92.08 | 90.31 | 89.48 | 90.25 ± 2.07 | 91.55 | −2.65 | 265 | 200 | 250 / 123 | < 1e-4 |
-| B | wo_mdrop | 87.92 | 88.33 | 92.19 | 92.40 | 93.85 | 90.94 ± 2.65 | 92.19 | −1.96 | 233 | 198 | 221 / 127 | < 1e-4 |
+| Nhóm | Biến thể | F0 | F1 | F2 | F3 | F4 | 6 hành động | Macro-F1 | Δ | Lỗi tại chỗ | Lỗi di chuyển |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| | **full** | 91.67 | 91.15 | 92.81 | 93.12 | 95.73 | **92.90 ± 1.78** | **93.81** | | **134** | 180 |
+| D | no_win | 86.46 | 83.23 | 86.88 | 90.94 | 85.94 | 86.69 ± 2.77 | 88.54 | −6.21 | 445 | 187 |
+| D | no_overlap | 86.77 | 89.90 | 91.98 | 92.40 | 94.79 | 91.17 ± 3.01 | 92.34 | −1.73 | 212 | 206 |
+| D | wo_order | 85.42 | 81.88 | 85.62 | 87.40 | 84.79 | 85.02 ± 2.01 | 86.93 | −7.88 | 499 | 210 |
+| D | sym_bias | 86.15 | 90.83 | 92.29 | 92.60 | 91.77 | 90.73 ± 2.65 | 91.93 | −2.17 | 239 | 172 |
+| C | shape_mean | 84.58 | 91.25 | 91.56 | 87.29 | 93.12 | 89.56 ± 3.52 | 90.96 | −3.33 | 275 | 205 |
+| A | wo_shape | 84.38 | 90.73 | 89.90 | 86.67 | 93.23 | 88.98 ± 3.48 | 90.43 | −3.92 | 267 | 253 |
+| A | wo_speed | 85.62 | 89.48 | 92.92 | 93.54 | 93.65 | 91.04 ± 3.48 | 92.29 | −1.85 | 187 | 235 |
+| B | gate | 87.19 | 92.19 | 92.08 | 90.31 | 89.48 | 90.25 ± 2.07 | 91.55 | −2.65 | 265 | 200 |
+| B | wo_mdrop | 87.92 | 88.33 | 92.19 | 92.40 | 93.85 | 90.94 ± 2.65 | 92.19 | −1.96 | 233 | 198 |
 
 **Bảng 2. Lỗi theo cặp lớp, cộng 5 fold.**
 
@@ -394,7 +393,7 @@ Cả ba dòng đều không dùng class weight. Đổi Khối 3 từ 6 xuống 3
 
 **Nhận xét:**
 
-1. **Mọi thành phần đều có đóng góp có ý nghĩa thống kê** (p < 1e-4 với mọi biến thể trên SSHAR-ESP).
+1. **Mọi thành phần đều có đóng góp:** bỏ bất kỳ thành phần nào cũng làm accuracy trung bình 5 fold giảm 1.7–7.9 điểm.
 2. **Khoảnh khắc và thứ tự (nhóm D) quan trọng nhất.** `wo_order` mất 7.9 điểm, `no_win` 6.2 điểm, lỗi tại chỗ tăng 3.7 và 3.3 lần; lỗi ngồi ↔ đứng tăng từ 55 lên 291 và 258. Bỏ overlap (−1.73) làm lỗi ngồi ↔ đứng tăng gấp đôi. Bias đối xứng (−2.17) làm tăng nhầm "hạ người từ từ" với "hạ người đột ngột" (ngã ↔ ngồi 81 so với 37).
 3. **Gộp kênh có chọn lọc (nhóm C)** sửa nhầm ngã ↔ ngồi: `shape_mean` có 115 lỗi, cao nhất trong mọi biến thể. Trên UT-HAR, thay attention bằng trung bình còn làm giảm 5.6 điểm (95.6 → 90.0, 1 seed): chọn kênh nhạy quan trọng ở cả hai bộ dữ liệu.
 4. **Hai khía cạnh (nhóm A) bổ sung cho nhau:** nhánh tốc độ cho đi ↔ chạy (`wo_speed`: 235 so với 180), nhánh hình dạng là nền tảng chung (`wo_shape` kém ở cả hai nhóm lỗi).
@@ -518,7 +517,7 @@ Mọi mô hình dùng z-score theo RX. Với min-max, các baseline sụp khi đ
 
 ## 6. Thảo luận và hạn chế
 
-- **Một seed mỗi fold trên SSHAR-ESP.** McNemar chỉ tính đến ngẫu nhiên của tập test. Các mức chênh lớn (`wo_order`, `no_win`) là chắc chắn; các mức 1.7–2.7 điểm cần thêm seed của `full` để ước lượng dao động khi train. **[chờ]**
+- **Một seed mỗi fold trên SSHAR-ESP.** Các mức chênh lớn (`wo_order`, `no_win`, 6–8 điểm) lớn hơn nhiều so với độ lệch chuẩn giữa các fold; các mức 1.7–2.7 điểm cần thêm seed của `full` để ước lượng dao động khi train. **[chờ]**
 - **Chọn checkpoint theo val khá nhiễu.** Train accuracy đạt khoảng 100 %, epoch tốt nhất dao động 19–71, tập val chỉ 2 người. Một run có thể lệch vài điểm ở một fold chỉ vì checkpoint được chọn sớm; vì vậy chỉ kết luận trên trung bình 5 fold.
 - **UT-HAR chỉ đo khả năng khớp dữ liệu.** Split ngẫu nhiên thưởng cho mức biên độ tĩnh; hai giao thức cho kết luận ngược nhau về chuẩn hóa (mục 5.3). Trên UT-HAR, ResNet1D và CNN-GRU cao hơn WiFormer khoảng 1 điểm, nhưng thứ hạng đảo ngược khi đánh giá chéo người và chuyển phòng.
 - **Baseline BiMamba** dùng mamba_ssm chuẩn (mỗi lớp quét một chiều) thay cho biến thể quét hai chiều của Vision Mamba trong code gốc, và một seed trên UT-HAR bị phân kỳ.

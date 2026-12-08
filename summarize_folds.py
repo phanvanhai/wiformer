@@ -6,8 +6,6 @@ reads <run>/test/predictions.csv and reports:
   - accuracy per fold and mean +- std (sample std) over folds:
       6 actions : test samples of the 6 action classes (a prediction 'static' counts as wrong)
       7 classes : all test samples
-  - pooled McNemar (exact binomial, two-sided) for every pair of variants, on the predictions
-    of all folds together (every subject is tested once), only folds present for both variants
   - pair errors summed over folds (sit<->stand, fall<->sit, walk<->run, pick<->stand,
     action -> static)
   - fusion=gate runs: g (share of the shape branch) per class and moment, averaged over folds
@@ -20,10 +18,8 @@ Usage:
 import argparse
 import csv
 import json
-import math
 import os
 import re
-from itertools import combinations
 
 import numpy as np
 
@@ -52,14 +48,6 @@ def read_preds(path):
     with open(os.path.join(path, "test", "predictions.csv"), newline="") as fh:
         rows = list(csv.DictReader(fh))
     return np.array([int(r["true"]) for r in rows]), np.array([int(r["pred"]) for r in rows])
-
-
-def mcnemar(a_ok, b_ok):
-    n01 = int(np.sum(a_ok & ~b_ok))
-    n10 = int(np.sum(~a_ok & b_ok))
-    n, k = n01 + n10, min(n01, n10)
-    p = 1.0 if n == 0 else min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
-    return n01, n10, p
 
 
 def fmt_ms(xs):
@@ -100,28 +88,6 @@ def main():
             a7.append(np.mean(p == t))
             cells.append(f"{100 * a6[-1]:.2f} / {100 * a7[-1]:.2f}")
         lines.append(f"| {v} | " + " | ".join(cells) + f" | {fmt_ms(a6) if a6 else '–'} | {fmt_ms(a7) if a7 else '–'} |")
-
-    # ---- pooled McNemar ----
-    lines.append("\n## Pooled McNemar (folds present for both)\n")
-    lines.append("| A vs B | folds | 6 actions: A-only / B-only, p | 7 classes: A-only / B-only, p |")
-    lines.append("|---|---|---|---|")
-    for a, b in combinations(args.variants, 2):
-        common = sorted(set(preds[a]) & set(preds[b]))
-        if not common:
-            continue
-        cells = []
-        for scope in ("6", "7"):
-            ok_a, ok_b = [], []
-            for f in common:
-                (ta, pa), (tb, pb) = preds[a][f], preds[b][f]
-                if not np.array_equal(ta, tb):
-                    raise ValueError(f"fold {f}: test labels of {a} and {b} differ (sample order?)")
-                keep = ta != STATIC if scope == "6" else np.ones_like(ta, dtype=bool)
-                ok_a.append(pa[keep] == ta[keep])
-                ok_b.append(pb[keep] == tb[keep])
-            n01, n10, p = mcnemar(np.concatenate(ok_a), np.concatenate(ok_b))
-            cells.append(f"{n01} / {n10}, p = {p:.4f}")
-        lines.append(f"| {a} vs {b} | {','.join(map(str, common))} | " + " | ".join(cells) + " |")
 
     # ---- pair errors summed over folds ----
     lines.append("\n## Pair errors (sum over folds)\n")
