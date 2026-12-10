@@ -1,8 +1,8 @@
 ############################################################################
-# KAGGLE - XRF55 v7 (X1 cross-user / X2 repeat / X4 55 lớp): 2 ô code
+# KAGGLE - XRF55 v7 (X1 cross-user / X2 repeat / X4 55 lớp / X5 bớt RX): 2 ô code
 #   CELL 1: cấu hình + lấy code (chỉ sửa phần cấu hình)
 #   CELL 2: chạy + kiểm tra + đóng gói Output (không sửa)
-# Thiết kế: doc/thiet_ke_thi_nghiem_q1.md (X1, X2, X3, X4)
+# Thiết kế: doc/thiet_ke_thi_nghiem_q1.md (X1, X2, X3, X4, X5)
 #
 # Settings: GPU T4 (hoặc P100), Internet On.
 # Add Input: CẢ HAI dataset xrfdataset/xrf55 và whisperyi/xrf55-2.
@@ -21,11 +21,18 @@
 #          -> results/v7/xrf55/repeat/<norm>/xrf55_repeat_<model>
 #   'x4' : như x1 nhưng 55 lớp, 100 Hz (T 500)
 #          -> results/v7/xrf55/cross_user55/<norm>/xrf55_user_c<f>_<model>
+#   'x5' : như x1 nhưng chỉ giữ các RX trong XRF_RX (train + test + cảnh đều chỉ thấy các RX đó)
+#          -> results/v7/xrf55/rx_ablation/rx<XRF_RX>/<norm>/xrf55_user_c<f>_<model>   (vd rx0, rx02)
+#          bản 3 RX = kết quả X1 (không chạy lại). Mô hình: wiformer_v6 resnet1d cnn_gru (THAT / AMCS cố định 3 RX)
 #   Mọi run: sau khi train, checkpoint tốt nhất được chạy trên cảnh 2, 3, 4 (X3, không train lại) -> <run>/scene<k>/
 #
 # Phiên X1 cho một fold (mỗi notebook = 1 phiên, mỗi biến gán MỘT lần):
 #   phiên A: RUNS = ['wiformer_v6/sample']                                                      (~5 h, ước lượng)
 #   phiên B: RUNS = ['resnet1d/sample', 'resnet1d/raw', 'cnn_gru/sample', 'that/sample', 'amcs/sample'] (~8 h)
+# Phiên X5 (tiết kiệm: 1 RX, 5 fold, norm sample), mỗi phiên một XRF_RX:
+#   phiên A: XRF_RX = '0', FOLDS = [0,1,2,3,4], RUNS = ['wiformer_v6/sample']               (~1/3 thời gian X1)
+#   phiên B: XRF_RX = '0', FOLDS = [0,1,2,3,4], RUNS = ['resnet1d/sample', 'cnn_gru/sample']
+#   rồi lặp lại với XRF_RX = '1' và '2'
 # Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử). AMCS trên XRF55: 3 luồng (1 RX) x 90 kênh.
 # Chạy tiếp phiên sau: thêm Output phiên trước làm Input, PREV_RESULTS = thư mục results/v7/xrf55 của phiên đó
 #   (run đã có test/predictions.csv được bỏ qua).
@@ -35,10 +42,11 @@
 # ============================== CELL 1 ==============================
 XRF_ROOTS  = '/kaggle/input/datasets/xrfdataset/xrf55,/kaggle/input/datasets/whisperyi/xrf55-2'
 REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
-BRANCH     = 'wiformer_v7'
+BRANCH     = 'ablation_rx'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
-EXP          = 'x1'                       # 'x1' | 'x2' | 'x4'
+EXP          = 'x1'                       # 'x1' | 'x2' | 'x4' | 'x5'
+XRF_RX       = '0'                        # chỉ dùng khi EXP = 'x5': các RX giữ lại, vd '0', '1', '2', '0,2'
 FOLDS        = [0]                        # x1 / x4: con của 0..4 (x2 bỏ qua)
 RUNS         = ['wiformer_v6/sample']     # '<model>/<norm>', model: wiformer_v6 resnet1d cnn_gru that amcs; norm: sample raw
 SEED         = 42
@@ -49,17 +57,24 @@ PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truo
 
 EXPS = {'x1': dict(sub='cross_user', split='user', classes='body14', fs=200),
         'x2': dict(sub='repeat', split='repeat', classes='body14', fs=200),
-        'x4': dict(sub='cross_user55', split='user', classes='all55', fs=100)}
+        'x4': dict(sub='cross_user55', split='user', classes='all55', fs=100),
+        'x5': dict(sub='rx_ablation', split='user', classes='body14', fs=200)}
 ALL_MODELS, ALL_NORMS = ('wiformer_v6', 'resnet1d', 'cnn_gru', 'that', 'amcs'), ('sample', 'raw')
 assert EXP in EXPS, f'EXP phải là một trong {list(EXPS)}'
 assert RUNS and all(r.count('/') == 1 and r.split('/')[0] in ALL_MODELS and r.split('/')[1] in ALL_NORMS
                     for r in RUNS), f'RUNS: "<model>/<norm>", model trong {ALL_MODELS}, norm trong {ALL_NORMS}'
-E = EXPS[EXP]
+E = dict(EXPS[EXP], rx='0,1,2')
+if EXP == 'x5':
+    rx = sorted({int(r) for r in XRF_RX.split(',') if r.strip()})
+    assert rx and set(rx) <= {0, 1, 2} and len(rx) < 3, "XRF_RX: tập con thật sự của 0,1,2 (3 RX = X1)"
+    assert all(r.split('/')[0] in ('wiformer_v6', 'resnet1d', 'cnn_gru') for r in RUNS), 'x5: chỉ wiformer_v6 resnet1d cnn_gru'
+    E['rx'] = ','.join(map(str, rx))
+    E['sub'] = f"rx_ablation/rx{''.join(map(str, rx))}"
 if E['split'] == 'repeat':
     FOLDS = [0]
 assert FOLDS and all(f in range(5) for f in FOLDS), 'FOLDS: các fold trong 0..4'
 import re
-RUN_TAG = f'{EXP}_' + ('repeat' if E['split'] == 'repeat' else 'fold' + '-'.join(map(str, FOLDS)))
+RUN_TAG = f'{EXP}_' + (f"rx{E['rx'].replace(',', '')}_" if EXP == 'x5' else '') + ('repeat' if E['split'] == 'repeat' else 'fold' + '-'.join(map(str, FOLDS)))
 RUN_TAG += '_' + '-'.join(r.replace('/', '-') for r in RUNS)
 if EXTRA:                                 # cờ thêm ghi vào tên, vd '--epochs 1' -> '_x-epochs-1'
     RUN_TAG += '_x-' + re.sub(r'[^A-Za-z0-9_.]+', '-', EXTRA.replace('--', ' ').strip())
@@ -95,7 +110,7 @@ if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong (có t
 
 TRAIN = ['--epochs', '100', '--batch_size', '32', '--lr', '1e-3', '--optimizer', 'adam', '--weight_decay', '0',
          '--warmup_epochs', '5', '--scheduler', 'cosineannealinglr', '--patience', '0']
-DATA = ['--split_mode', E['split'], '--xrf_classes', E['classes'], '--xrf_fs', str(E['fs']), '--seed', str(SEED)]
+DATA = ['--split_mode', E['split'], '--xrf_classes', E['classes'], '--xrf_fs', str(E['fs']), '--xrf_rx', E['rx'], '--seed', str(SEED)]
 jobs = []
 for f in FOLDS:
     for r in RUNS:
@@ -134,7 +149,7 @@ print('Lỗi    :', failed or '-')
 print('Chưa chạy (hết giờ):', skipped or '-')
 
 # Kiểm tra cấu hình mọi run
-KEYS = ['dataset', 'split_mode', 'case_split', 'xrf_classes', 'xrf_norm', 'xrf_fs', 'model', 'batch_size', 'lr',
+KEYS = ['dataset', 'split_mode', 'case_split', 'xrf_classes', 'xrf_norm', 'xrf_fs', 'xrf_rx', 'model', 'batch_size', 'lr',
         'warmup_epochs', 'scheduler', 'patience', 'epochs', 'seed', 'class_weights', 'window', 'fs']
 for cfg in sorted(Path(RESULT_BASE).glob('*/*/config.json')):
     c = json.loads(cfg.read_text())

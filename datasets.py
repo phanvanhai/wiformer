@@ -912,6 +912,8 @@ def compute_sshar_min_max(dataset):
 #            (same formula as SSHAR / UT_HAR 'sample')
 #   raw    : CSI amplitude as stored (as the XRF55 code)
 # fs: 200 (as stored) or 100 (mean of every 2 consecutive points, before the normalisation).
+# rx: the receivers kept (X5 RX ablation), e.g. (0,), (0, 2); default all 3. Selected before the normalisation
+#     (the std is per (rx, ant), so the kept RX are normalised exactly as with 3 RX).
 XRF55_N_RX, XRF55_N_SUB, XRF55_N_ANT = 3, 30, 3
 XRF55_FS = 200
 XRF55_CLASS_SETS = {"body14": tuple(range(31, 45)), "all55": tuple(range(1, 56))}
@@ -972,10 +974,23 @@ def xrf55_index(roots):
     return files
 
 
-def xrf55_load(path, fs=XRF55_FS, norm="sample"):
-    """One file -> float32 (RX, ant, sub, T), channel order fixed, resampled, normalised."""
+def xrf55_check_rx(rx):
+    """rx: None (all), '0,2', or a sequence of ints -> sorted tuple of distinct RX indices."""
+    if rx is None:
+        return tuple(range(XRF55_N_RX))
+    if isinstance(rx, str):
+        rx = [int(r) for r in rx.split(",") if r.strip()]
+    rx = tuple(sorted(set(int(r) for r in rx)))
+    if not rx or any(not 0 <= r < XRF55_N_RX for r in rx):
+        raise ValueError(f"XRF55 rx must be a non-empty subset of 0..{XRF55_N_RX - 1}, got {rx}")
+    return rx
+
+
+def xrf55_load(path, fs=XRF55_FS, norm="sample", rx=None):
+    """One file -> float32 (len(rx), ant, sub, T), channel order fixed, RX selected, resampled, normalised."""
     x = np.load(path).astype(np.float32)                              # (270, 1000) = (RX, sub, ant) x T
     x = x.reshape(XRF55_N_RX, XRF55_N_SUB, XRF55_N_ANT, -1).transpose(0, 2, 1, 3)   # -> (RX, ant, sub, T)
+    x = x[list(xrf55_check_rx(rx))]
     if fs != XRF55_FS:
         f = XRF55_FS // fs
         x = x[..., : x.shape[-1] // f * f].reshape(*x.shape[:3], -1, f).mean(-1)
@@ -987,13 +1002,14 @@ def xrf55_load(path, fs=XRF55_FS, norm="sample"):
 
 
 class XRF55Dataset(Dataset):
-    """XRF55 Wi-Fi, see the notes above. Output x: (270, T) for shape_option='2d', (9, 30, T) for '3d'
-    (channel = (rx * 3 + ant) * 30 + sub, i.e. (RX, antenna, subcarrier)); y: class index.
+    """XRF55 Wi-Fi, see the notes above. Output x: (R*90, T) for shape_option='2d', (R*3, 30, T) for '3d'
+    (R = len(rx); channel = (rx * 3 + ant) * 30 + sub, i.e. (RX, antenna, subcarrier)); y: class index.
     samples[i] = {scene, subject, action, rep, label, path}. The whole split is cached in RAM as float16."""
 
     def __init__(self, root_dir, split="train", case_split=0, split_mode="user", classes="body14",
-                 norm_type="sample", fs=XRF55_FS, shape_option="2d"):
+                 norm_type="sample", fs=XRF55_FS, shape_option="2d", rx=None):
         self.split, self.case_split = split, case_split
+        self.rx = xrf55_check_rx(rx)
         self.split_mode = _check_split_mode(split_mode)
         if self.split_mode == "position":
             raise ValueError("split_mode='position' is only available for SSHAR")
@@ -1027,14 +1043,14 @@ class XRF55Dataset(Dataset):
 
         t0 = time.time()
         T = np.load(self.samples[0]["path"], mmap_mode="r").shape[-1] // (XRF55_FS // fs)
-        self.cache = np.empty((len(self.samples), XRF55_N_RX, XRF55_N_ANT, XRF55_N_SUB, T), dtype=np.float16)
+        self.cache = np.empty((len(self.samples), len(self.rx), XRF55_N_ANT, XRF55_N_SUB, T), dtype=np.float16)
 
         def fill(i):
-            self.cache[i] = xrf55_load(self.samples[i]["path"], fs, norm_type)
+            self.cache[i] = xrf55_load(self.samples[i]["path"], fs, norm_type, self.rx)
 
         with ThreadPoolExecutor(XRF55_READ_THREADS) as ex:
             list(ex.map(fill, range(len(self.samples))))
-        print(f"[XRF55] {split}: {len(self.samples)} samples, subjects {sorted({s['subject'] for s in self.samples})}"
+        print(f"[XRF55] {split}: {len(self.samples)} samples, RX {list(self.rx)}, subjects {sorted({s['subject'] for s in self.samples})}"
               f" | cached {self.cache.nbytes / 2 ** 30:.2f} GB float16 in {time.time() - t0:.0f} s")
 
     def __len__(self):
@@ -1216,7 +1232,8 @@ def load_dataset(
         norm_type = norm_type or "sample"
         xrf = dict(root_dir=root_dir, case_split=case_split, split_mode=split_mode,
                    classes=kwargs.get("xrf_classes", "body14"), norm_type=norm_type,
-                   fs=kwargs.get("xrf_fs", XRF55_FS), shape_option=shape_option)
+                   fs=kwargs.get("xrf_fs", XRF55_FS), shape_option=shape_option,
+                   rx=kwargs.get("xrf_rx"))
         print(f"XRF55: classes = {xrf['classes']} | norm = {norm_type} | fs = {xrf['fs']} Hz | "
               f"zero-shot sets: {', '.join(XRF55_SCENE_SPLITS)}")
 

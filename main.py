@@ -23,7 +23,7 @@ import numpy as np
 
 import torch
 
-from datasets import load_dataset
+from datasets import load_dataset, xrf55_check_rx
 from models import get_model
 from train import train
 from metrics import (
@@ -448,6 +448,9 @@ def parse_args():
     parser.add_argument("--xrf_fs", type=int, default=200, choices=[200, 100],
                         help="XRF55 sampling rate: 200 Hz as stored (T 1000, default) or 100 Hz (mean of every 2 "
                              "points, T 500)")
+    parser.add_argument("--xrf_rx", type=str, default="0,1,2",
+                        help="XRF55 receivers kept (X5 RX ablation), comma separated, e.g. '0' or '0,2' "
+                             "(default all 3: '0,1,2'); WiFormer v6 gets n_rx = len(rx)")
 
     parser.add_argument(
             "--case_split",
@@ -624,7 +627,11 @@ def main():
             raise ValueError(f"{args.model} is not set up for XRF55 (use wiformer_v6)")
         if args.split_mode == "position":
             raise ValueError("--split_mode=position is only for SSHAR")
-        dataset_kwargs.update(norm_type=args.xrf_norm, xrf_classes=args.xrf_classes, xrf_fs=args.xrf_fs)
+        args.xrf_rx = ",".join(map(str, xrf55_check_rx(args.xrf_rx)))
+        if args.xrf_rx != "0,1,2" and args.model in ("that", "amcs"):
+            raise ValueError(f"--xrf_rx: {args.model} has a fixed 3-RX layout on XRF55 (use wiformer_v6 / resnet1d / cnn_gru)")
+        dataset_kwargs.update(norm_type=args.xrf_norm, xrf_classes=args.xrf_classes, xrf_fs=args.xrf_fs,
+                              xrf_rx=args.xrf_rx)
         if args.model == "wiformer_v6" and args.fs is None:
             args.fs = args.xrf_fs                             # window sizes follow the sampling rate
     if args.model == "bimamba" and args.dataset.startswith("sshar"):
@@ -770,6 +777,8 @@ def main():
             k3_ff=args.k3_ff,
             dropout=args.dropout,
         )
+        if args.dataset == "xrf55":
+            model_kwargs["n_rx"] = len(args.xrf_rx.split(","))
 
     model = get_model(
         model_name=args.model,
