@@ -27,7 +27,13 @@
 # SSHAR-ESP, chéo người: SSHAR_CASES = danh sách fold 0..4, chạy lần lượt trong một phiên. ~3 h / fold,
 #   một phiên Kaggle tối đa ~12 h -> tối đa 3 fold / phiên (vd account 1: [0, 1, 2], account 2: [3, 4]).
 #   Chỉ cần cho biến thể mới, các biến thể dưới đây đã có ở v5 (giống hệt v6).
-#   SSHAR_VARIANTS = ['minmax']   min-max toàn cục theo train của fold (như AMCS-TCN), 5 fold   <- đang điền sẵn
+#   SSHAR_VARIANTS = ['minmax']   min-max toàn cục theo train của fold (như AMCS-TCN), 5 fold
+#
+# SSHAR-ESP, chéo vị trí (nhánh cross_position): SSHAR_SPLIT = 'position', SSHAR_CASES = fold 0..3,
+#   fold f giữ 2 vị trí làm test (mọi người): (1,3), (2,4), (5,7), (6,8); vị trí còn lại train:val = 3:1.
+#   Thư mục run: sshar_esp_position_c<f>_full. ~3 h / fold:
+#   phiên 1: SSHAR_CASES = [0, 1, 2], SSHAR_VARIANTS = ['full']   <- đang điền sẵn
+#   phiên 2: SSHAR_CASES = [3],       SSHAR_VARIANTS = ['full']
 #
 # ------------------------------ BIẾN THỂ --------------------------------
 # (python ablation.py --model=wiformer_v6 --list; kiến trúc: WiFormer_v6_Architecture.md)
@@ -67,18 +73,19 @@ DATA_PATHS = {
 }
 
 REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
-BRANCH     = 'wiformer_v7'
+BRANCH     = 'cross_position'
 MODEL      = 'wiformer_v6'
 
 # ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
 DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
 
-# ----- dùng khi DATASET = 'sshar_esp' (chéo người, mỗi account 1 fold) -----
-SSHAR_CASES    = [0, 1, 2]         # danh sách fold 0..4, chạy lần lượt (tối đa 3 fold / phiên ~12 h)
-SSHAR_VARIANTS = ['minmax']
+# ----- dùng khi DATASET = 'sshar_esp' -----
+SSHAR_SPLIT    = 'position'        # 'user' (chéo người, fold 0..4) | 'position' (chéo vị trí, fold 0..3)
+SSHAR_CASES    = [0, 1, 2]         # danh sách fold, chạy lần lượt (tối đa 3 fold / phiên ~12 h)
+SSHAR_VARIANTS = ['full']
 SSHAR_SEEDS    = [42]
 SSHAR_EXTRA    = ''
-SSHAR_RUN_TAG  = 'sshar_v6_minmax_c' + ''.join(map(str, SSHAR_CASES))
+SSHAR_RUN_TAG  = f'sshar_v6_{SSHAR_SPLIT}_' + '-'.join(SSHAR_VARIANTS) + '_c' + ''.join(map(str, SSHAR_CASES))
 
 # ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
 UT_VARIANTS    = ['nonorm']        # nonorm (min-max toàn cục, như AMCS-TCN) | full (z-score theo RX)
@@ -90,8 +97,10 @@ PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/resu
 # -------------------------------------------------------------
 
 if DATASET == 'sshar_esp':
-    SPLIT_MODE, CASES = 'user', list(SSHAR_CASES)
-    assert CASES and all(c in range(5) for c in CASES), 'SSHAR_CASES: các fold trong 0..4'
+    SPLIT_MODE, CASES = SSHAR_SPLIT, list(SSHAR_CASES)
+    N_FOLDS = {'user': 5, 'position': 4}
+    assert SPLIT_MODE in N_FOLDS, "SSHAR_SPLIT phải là 'user' hoặc 'position'"
+    assert CASES and all(c in range(N_FOLDS[SPLIT_MODE]) for c in CASES),         f'SSHAR_CASES: các fold trong 0..{N_FOLDS[SPLIT_MODE] - 1} (split {SPLIT_MODE})'
     assert len(CASES) <= 3, 'quá 3 fold (~9 h) sẽ vượt giới hạn ~12 h của một phiên Kaggle'
     VARIANTS, SEEDS, EXTRA, RUN_TAG = SSHAR_VARIANTS, SSHAR_SEEDS, SSHAR_EXTRA, SSHAR_RUN_TAG
     assert not any(v.startswith('nonorm') for v in VARIANTS), 'biến thể nonorm* chỉ dùng cho UT_HAR'
@@ -102,7 +111,7 @@ elif DATASET == 'ut_har':
     assert 'minmax' not in VARIANTS, "biến thể minmax chỉ dùng cho SSHAR (UT_HAR: dùng 'nonorm')"
 else:
     raise ValueError(f'DATASET phải là sshar_esp hoặc ut_har, không phải {DATASET!r}')
-print(f'DATASET = {DATASET} | FOLDS = {CASES} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
+print(f'DATASET = {DATASET} | SPLIT = {SPLIT_MODE} | FOLDS = {CASES} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
 
 import os, subprocess, shutil, shlex, time
 from pathlib import Path
@@ -147,8 +156,8 @@ print(f'\nTotal time: {(time.time() - t0) / 3600:.2f} h')
 # Kiểm tra: mọi run đúng dataset
 for cfg in sorted(Path(RESULT_BASE).glob('*/config.json')):
     c = json.loads(cfg.read_text())
-    flag = 'OK' if c.get('dataset') == DATASET else 'SAI DATASET!'
-    print(f'[{flag}] {cfg.parent.name}: dataset={c.get("dataset")} seed={c.get("seed")} '
+    flag = 'OK' if c.get('dataset') == DATASET and (DATASET != 'sshar_esp' or c.get('split_mode') == SPLIT_MODE) else 'SAI DATASET / SPLIT!'
+    print(f'[{flag}] {cfg.parent.name}: dataset={c.get("dataset")} split_mode={c.get("split_mode")} case_split={c.get("case_split")} seed={c.get("seed")} '
           f'class_weights={c.get("class_weights")} k3_layers={c.get("k3_layers")} sshar_norm={c.get("sshar_norm")} ut_har_norm={c.get("ut_har_norm")}')
 
 # Tổng hợp (kể cả run từ phiên trước)

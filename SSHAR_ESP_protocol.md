@@ -138,7 +138,7 @@ Tập test giống hệt protocol cũ 7:1:2; chỉ phần train/val khác.
 
 ### 3C. Cross-position (`--split_mode position`, tuỳ chọn)
 
-Test là 2/8 vị trí (`pos % 4 == case`, case 0..3). Phần còn lại chia ngẫu nhiên train:val = **3:1**
+4 fold, test là 2/8 vị trí của mọi người: fold 0..3 lần lượt giữ vị trí (1, 3), (2, 4), (5, 7), (6, 8) (`POSITION_FOLDS` trong `datasets.py`). Phần còn lại chia ngẫu nhiên train:val = **3:1**
 (= 6:2), phân tầng theo lớp, seed 42. Vì có 8 vị trí nên test luôn là 25%, không đúng 20%.
 
 ### Số mẫu phải ra (repeat và user)

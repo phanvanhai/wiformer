@@ -32,10 +32,10 @@ from torch.utils.data import DataLoader
 # Split modes:
 #   "repeat"    : by repetition index (SSHAR 6:2:2; XRF55 rep 1-12 / 13-14 / 15-20, see XRF55 below)
 #   "user"      : cross-user 5-fold (SSHAR: 6 / 2 / 2 subjects; XRF55: 18 / 6 / 6 subjects of scene 1)
-#   "position"  : SSHAR only, cross-position: test = positions with
-#                 pos % N_POSITION_CASES == case_split (2 of 8), rest train:val = 3:1
+#   "position"  : SSHAR only, cross-position 4-fold: test = the 2 positions POSITION_FOLDS[case_split]
+#                 (every subject), rest train:val = 3:1 (stratified, seed 42)
 SPLIT_MODES = ("repeat", "user", "position")
-N_POSITION_CASES = 4
+POSITION_FOLDS = ((1, 3), (2, 4), (5, 7), (6, 8))   # test positions of fold 0..3
 DEFAULT_SPLIT_MODE = "repeat"
 
 
@@ -580,7 +580,7 @@ class _SSHARDatasetBase(Dataset):
                         fixed = sshar_repeat_split_of(pos, direction, rep)
                     elif self.split_mode == "position":
                         # Chia theo vi tri: giu lai 2/8 vi tri lam test, phan con lai train:val = 3:1
-                        held_out = pos % N_POSITION_CASES == self.case_split
+                        held_out = pos in POSITION_FOLDS[self.case_split]
                     else:
                         # Theo nguoi, 6 / 2 / 2 nguoi
                         fixed = sshar_user_split_of(int(subject.split("_")[1]), self.case_split)
@@ -1105,7 +1105,7 @@ def load_dataset(
       All splits 6:2:2 (as CodeForPaper/benchmark, experiment plan v2):
       SSHAR repeat    -> by repetition (3840 / 1280 / 1280)
       SSHAR user      -> 6 / 2 / 2 subjects (case 0..4), 3840 / 1280 / 1280
-      SSHAR position  -> test = held-out positions (2/8), rest train:val = 3:1
+      SSHAR position  -> test = positions POSITION_FOLDS[case] (2/8, fold 0..3), rest train:val = 3:1
       XRF55 user      -> scene 1, 18 / 6 / 6 subjects (case 0..4), see XRF55_USER_GROUPS
       XRF55 repeat    -> scene 1, rep 1-12 / 13-14 / 15-20
       XRF55 also returns info["extra_loaders"] = {"scene2": ..., "scene3": ..., "scene4": ...}
@@ -1145,10 +1145,10 @@ def load_dataset(
         print(f"Split mode = user (scene 1, 5-fold), fold = {case_split} | "
               f"train: {train_u} | val: {val_u} | test: {test_u}")
     elif split_mode == "position":
-        if not 0 <= case_split < N_POSITION_CASES:
-            raise ValueError(f"split_mode=position needs case_split in 0..{N_POSITION_CASES - 1}")
-        print(f"Split mode = position, case = {case_split} "
-              f"(test positions: pos % {N_POSITION_CASES} == {case_split}, "
+        if not 0 <= case_split < len(POSITION_FOLDS):
+            raise ValueError(f"split_mode=position needs case_split in 0..{len(POSITION_FOLDS) - 1}")
+        print(f"Split mode = position, fold = {case_split} "
+              f"(test positions: {POSITION_FOLDS[case_split]}, "
               f"rest train:val = 3:1, stratified, seed={SPLIT_SEED})")
 
     # =======================================================
