@@ -8,4 +8,4 @@ results/
 .vscode/
 .ipynb_checkpoints/
 WiFormer_*.md
-WiFormer_*.pdf
+*.pdf
