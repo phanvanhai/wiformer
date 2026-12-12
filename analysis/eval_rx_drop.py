@@ -17,8 +17,8 @@ Outputs
   <out>/rx_drop_summary.{md,csv} mean ± std over folds, per model / method / subset, test and scenes 2-4
 
 Usage
-  python analysis/eval_rx_drop.py --root results/v7/xrf55/cross_user/sample --data_root <xrf55 roots> \
-      --out results/v7/xrf55/rx_ablation [--models wiformer_v6 resnet1d cnn_gru] [--folds 0 1 2 3 4]
+  python analysis/eval_rx_drop.py --root results/xrf55/cross_user/sample --data_root <xrf55 roots> \
+      --out results/xrf55/rx_ablation [--models wiformer_v6 resnet1d cnn_gru] [--folds 0 1 2 3 4]
 """
 
 import argparse
@@ -84,9 +84,9 @@ def accuracy(net, loader, device, keep, method, shape3d):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=os.path.join("results", "v7", "xrf55", "cross_user", "sample"))
+    ap.add_argument("--root", default=os.path.join("results", "xrf55", "cross_user", "sample"))
     ap.add_argument("--data_root", required=True)
-    ap.add_argument("--out", default=os.path.join("results", "v7", "xrf55", "rx_ablation"))
+    ap.add_argument("--out", default=os.path.join("results", "xrf55", "rx_ablation"))
     ap.add_argument("--models", nargs="+", default=["wiformer_v6", "resnet1d", "cnn_gru"])
     ap.add_argument("--folds", nargs="+", type=int, default=[0, 1, 2, 3, 4])
     ap.add_argument("--subsets", nargs="+", default=SUBSETS)

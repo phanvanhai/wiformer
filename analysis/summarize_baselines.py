@@ -12,11 +12,11 @@ Per (model, normalisation), mean ± std (sample std, as summarize_folds.py) over
 Missing folds are listed. Output: <baselines_root>/summary_table.{md,csv}
 
 --dataset ut_har: same table over the 5 seeds of UT-HAR (accuracy, macro-F1, mean ± std with ddof=0 as the
-paper), runs <baselines_root>/<norm>/ut_har_<model>_s<seed>; WiFormer v6 = results/v7/ut_har/{minmax,zscore}_cw_5seeds.
+paper), runs <baselines_root>/<norm>/ut_har_<model>_s<seed>; WiFormer v6 = results/ut_har/{minmax,zscore}_cw_5seeds.
 
 Usage:
-  python analysis/summarize_baselines.py [--baselines_root results/v7/sshar/cross_user/baselines]
-                                [--wiformer_root results/v7/sshar/cross_user] [--models resnet1d cnn_gru that amcs]
+  python analysis/summarize_baselines.py [--baselines_root results/sshar/cross_user/baselines]
+                                [--wiformer_root results/sshar/cross_user] [--models resnet1d cnn_gru that amcs]
 """
 
 import argparse
@@ -153,14 +153,14 @@ def main_ut(args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--baselines_root", default=None,
-                    help="default results/v7/sshar/cross_user/baselines (SSHAR) | results/v7/ut_har/baselines (UT_HAR)")
+                    help="default results/sshar/cross_user/baselines (SSHAR) | results/ut_har/baselines (UT_HAR)")
     ap.add_argument("--wiformer_root", default=None,
-                    help="default results/v7/sshar/cross_user (SSHAR) | results/v7/ut_har (UT_HAR)")
+                    help="default results/sshar/cross_user (SSHAR) | results/ut_har (UT_HAR)")
     ap.add_argument("--models", nargs="+", default=["resnet1d", "cnn_gru", "that", "amcs"])
     ap.add_argument("--dataset", default="sshar_esp", choices=["sshar_esp", "ut_har"])
     args = ap.parse_args()
     sub = os.path.join("sshar", "cross_user") if args.dataset == "sshar_esp" else "ut_har"
-    args.wiformer_root = args.wiformer_root or os.path.join("results", "v7", sub)
+    args.wiformer_root = args.wiformer_root or os.path.join("results", sub)
     args.baselines_root = args.baselines_root or os.path.join(args.wiformer_root, "baselines")
     if args.dataset == "ut_har":
         return main_ut(args)

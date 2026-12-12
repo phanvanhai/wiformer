@@ -1,5 +1,5 @@
 ############################################################################
-# KAGGLE - XRF55 v7 (X1 cross-user / X2 repeat / X4 55 lớp / X5 bớt RX): 2 ô code
+# KAGGLE - XRF55 (X1 cross-user / X2 repeat / X4 55 lớp / X5 bớt RX): 2 ô code
 #   CELL 1: cấu hình + lấy code (chỉ sửa phần cấu hình)
 #   CELL 2: chạy + kiểm tra + đóng gói Output (không sửa)
 # Thiết kế: doc/thiet_ke_thi_nghiem_q1.md (X1, X2, X3, X4, X5)
@@ -16,13 +16,13 @@
 #
 # EXP:
 #   'x1' : chéo người, cảnh 1, 14 lớp (31-44), fold f: test = người 6f+1..6f+6, val = nhóm kế, train = 18 người
-#          -> results/v7/xrf55/cross_user/<norm>/xrf55_user_c<f>_<model>
+#          -> results/xrf55/cross_user/<norm>/xrf55_user_c<f>_<model>
 #   'x2' : giao thức chính thức (cảnh 1, 30 người, 14 lớp), lần lặp 1-12 / 13-14 / 15-20 (FOLDS bỏ qua)
-#          -> results/v7/xrf55/repeat/<norm>/xrf55_repeat_<model>
+#          -> results/xrf55/repeat/<norm>/xrf55_repeat_<model>
 #   'x4' : như x1 nhưng 55 lớp, 100 Hz (T 500)
-#          -> results/v7/xrf55/cross_user55/<norm>/xrf55_user_c<f>_<model>
+#          -> results/xrf55/cross_user55/<norm>/xrf55_user_c<f>_<model>
 #   'x5' : như x1 nhưng chỉ giữ các RX trong XRF_RX (train + test + cảnh đều chỉ thấy các RX đó)
-#          -> results/v7/xrf55/rx_ablation/rx<XRF_RX>/<norm>/xrf55_user_c<f>_<model>   (vd rx0, rx02)
+#          -> results/xrf55/rx_ablation/rx<XRF_RX>/<norm>/xrf55_user_c<f>_<model>   (vd rx0, rx02)
 #          bản 3 RX = kết quả X1 (không chạy lại). Mô hình: wiformer_v6 resnet1d cnn_gru (THAT / AMCS cố định 3 RX)
 #   Mọi run: sau khi train, checkpoint tốt nhất được chạy trên cảnh 2, 3, 4 (X3, không train lại) -> <run>/scene<k>/
 #
@@ -36,7 +36,7 @@
 #   phiên B: XRF_RX = '0', FOLDS = [0,1,2,3,4], RUNS = ['resnet1d/sample', 'cnn_gru/sample']
 #   rồi lặp lại với XRF_RX = '1' và '2'
 # Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử). AMCS trên XRF55: 3 luồng (1 RX) x 90 kênh.
-# Chạy tiếp phiên sau: thêm Output phiên trước làm Input, PREV_RESULTS = thư mục results/v7/xrf55 của phiên đó
+# Chạy tiếp phiên sau: thêm Output phiên trước làm Input, PREV_RESULTS = thư mục results/xrf55 của phiên đó
 #   (run đã có test/predictions.csv được bỏ qua).
 ############################################################################
 
@@ -55,7 +55,7 @@ RUNS         = ['wiformer_v6/sample']     # '<model>/<norm>', model: wiformer_v6
 SEED         = 42
 MAX_HOURS    = 11                         # không bắt đầu run mới khi phiên đã chạy quá số giờ này
 EXTRA        = ''                         # vd '--epochs 1' để chạy thử
-PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truoc>/results/v7/xrf55'
+PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truoc>/results/xrf55'
 # -------------------------------------------------------------
 
 EXPS = {'x1': dict(sub='cross_user', split='user', classes='body14', fs=200),
@@ -113,10 +113,10 @@ def run(cmd):
         print(line, end='', flush=True)
     return proc.wait()
 
-RESULT_BASE = f'{OUTPUT}/results/v7/xrf55/{E["sub"]}'
+RESULT_BASE = f'{OUTPUT}/results/xrf55/{E["sub"]}'
 os.makedirs(RESULT_BASE, exist_ok=True)
 if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong (có test/predictions.csv) được bỏ qua
-    shutil.copytree(PREV_RESULTS, f'{OUTPUT}/results/v7/xrf55', dirs_exist_ok=True)
+    shutil.copytree(PREV_RESULTS, f'{OUTPUT}/results/xrf55', dirs_exist_ok=True)
 
 TRAIN = ['--epochs', '100', '--batch_size', '32', '--lr', '1e-3', '--optimizer', 'adam', '--weight_decay', '0',
          '--warmup_epochs', '5', '--scheduler', 'cosineannealinglr', '--patience', '0']
@@ -130,7 +130,7 @@ for f in FOLDS:
         jobs.append((name, norm, model, ['--case_split', str(f)] + (['--v6_ablation', abl] if abl else [])))
 
 def zip_results():
-    z = shutil.make_archive(f'{OUTPUT}/results_xrf55_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'v7')
+    z = shutil.make_archive(f'{OUTPUT}/results_xrf55_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'xrf55')
     print(z, f'{os.path.getsize(z) / 1e6:.1f} MB', flush=True)
 
 done, failed, skipped = [], [], []

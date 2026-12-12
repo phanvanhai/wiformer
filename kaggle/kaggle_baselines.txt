@@ -1,5 +1,5 @@
 ############################################################################
-# KAGGLE - Baselines v7 (ResNet1D, CNN-GRU, THAT, AMCS-TCN): 2 ô code
+# KAGGLE - Baselines (ResNet1D, CNN-GRU, THAT, AMCS-TCN): 2 ô code
 #   CELL 1: cấu hình + lấy code (chỉ sửa phần cấu hình)
 #   CELL 2: chạy + kiểm tra + đóng gói Output (không sửa)
 # Thiết kế: doc/baselines_crossuser_design.md
@@ -15,11 +15,11 @@
 #             minmax = min-max toàn cục theo tập train
 #
 # SSHAR-ESP chéo người: FOLDS 0..4, seed 42, không class weight.
-#   Thư mục: results/baselines/sshar_cross_user/<norm>/sshar_esp_user_c<k>_<model>   (ở máy: results/v7/sshar/cross_user/baselines/<norm>/...)
+#   Thư mục: results/baselines/sshar_cross_user/<norm>/sshar_esp_user_c<k>_<model>   (ở máy: results/sshar/cross_user/baselines/<norm>/...)
 #   AMCS ~1.8 h / run.
 # UT-HAR (split có sẵn), cùng protocol bảng UT của WiFormer / AMCS-TCN: SEEDS 5 seed,
 #   class weight 1,1,0.8,1,0.8,1.5,2 (tự thêm).
-#   Thư mục: results/baselines/ut_har/<norm>/ut_har_<model>_s<seed>   (ở máy: results/v7/ut_har/baselines/<norm>/...)
+#   Thư mục: results/baselines/ut_har/<norm>/ut_har_<model>_s<seed>   (ở máy: results/ut_har/baselines/<norm>/...)
 #
 # Chạy tiếp phiên sau: thêm Output phiên trước làm Input, đặt PREV_RESULTS = thư mục results/baselines
 #   của phiên đó (run đã có test/predictions.csv được bỏ qua).
@@ -34,7 +34,7 @@
 #
 # SSHAR chéo vị trí (nhánh cross_position): SPLIT = 'position', FOLDS con của 0..3; fold f giữ 2 vị trí
 #   làm test (mọi người): (1,3), (2,4), (5,7), (6,8); vị trí còn lại train:val = 3:1.
-#   Thư mục: results/baselines/sshar_cross_position/<norm>/sshar_esp_position_c<f>_<model>   (ở máy: results/v7/sshar/cross_position/<norm>/...)
+#   Thư mục: results/baselines/sshar_cross_position/<norm>/sshar_esp_position_c<f>_<model>   (ở máy: results/sshar/cross_position/<norm>/...)
 #   phiên 1: MODELS = ['resnet1d', 'cnn_gru', 'that'], FOLDS = [0, 1, 2, 3]  (~10 h)  <- đang điền sẵn
 #   phiên 2: MODELS = ['amcs'],                        FOLDS = [0, 1, 2, 3]  (~7 h)
 ############################################################################

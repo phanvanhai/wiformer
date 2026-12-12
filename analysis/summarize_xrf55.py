@@ -12,7 +12,7 @@ Table 2, zero-shot scenes 2-4 (new environment, no retraining): accuracy per sce
   (scenes 2-4 reuse scene-1 IDs, different recordings).
 Output: <root>/summary_table.{md,csv}
 
-Usage: python analysis/summarize_xrf55.py --root results/v7/xrf55/cross_user [--models ...]
+Usage: python analysis/summarize_xrf55.py --root results/xrf55/cross_user [--models ...]
 """
 
 import argparse
@@ -132,7 +132,7 @@ def md_rows(rows, keys, best):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=os.path.join("results", "v7", "xrf55", "cross_user"))
+    ap.add_argument("--root", default=os.path.join("results", "xrf55", "cross_user"))
     ap.add_argument("--models", nargs="+", default=["wiformer_v6", "resnet1d", "cnn_gru", "that", "amcs"])
     args = ap.parse_args()
 

@@ -15,7 +15,7 @@ W = 64, stride 32 -> K = 30 moments), channel activity e[c, k] = std of the wind
 Active moments = the half of the moments with the highest mean activity (motion), per sample.
 
 Usage
-  python analysis/channel_sensitivity.py --data <folder with room_02/> --per 30 --out results/v7/sshar/cross_user/summary
+  python analysis/channel_sensitivity.py --data <folder with room_02/> --per 30 --out results/sshar/cross_user/summary
 """
 import argparse
 import os
@@ -57,7 +57,7 @@ def main():
     ap.add_argument("--data", required=True, help="folder containing room_02/")
     ap.add_argument("--room", default="room_02")
     ap.add_argument("--per", type=int, default=30, help="samples per (subject, activity)")
-    ap.add_argument("--out", default="results/v7/sshar/cross_user/summary")
+    ap.add_argument("--out", default="results/sshar/cross_user/summary")
     args = ap.parse_args()
     rng = np.random.default_rng(0)
     base = os.path.join(args.data, args.room, "esp")

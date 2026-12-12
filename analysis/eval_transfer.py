@@ -1,7 +1,7 @@
 """
 eval_transfer.py - cross-room evaluation of trained WiFormer v5 runs (no retraining).
 
-The 5 cross-user fold models trained on one room (results/v7/sshar/cross_user/zscore/sshar_esp_user_c{f}_<variant>/best_model.pth)
+The 5 cross-user fold models trained on one room (results/sshar/cross_user/zscore/sshar_esp_user_c{f}_<variant>/best_model.pth)
 are evaluated on every sample of another room (e.g. room_01). Subjects are grouped per fold:
   A : subjects that do not exist in the training room (new room + new person)   -> main result
   B : subjects of the test or val pair of that fold (new room, person never trained on)
@@ -20,8 +20,8 @@ gets the run's loader normalisation inside BaselineWrapper; minmax_train uses th
 of the fold in the training room (--stats_root = folder with only room_02/), as during training.
 
 Usage
-  python analysis/eval_transfer.py --root results/v7/sshar/cross_user/zscore --variant full --data_root <folder with room_01/> --tag room01
-  python analysis/eval_transfer.py --root results/v7/sshar/cross_user/baselines/minmax --variant resnet1d       --data_root <folder with room_01/> --stats_root <folder with room_02/> --tag room01
+  python analysis/eval_transfer.py --root results/sshar/cross_user/zscore --variant full --data_root <folder with room_01/> --tag room01
+  python analysis/eval_transfer.py --root results/sshar/cross_user/baselines/minmax --variant resnet1d       --data_root <folder with room_01/> --stats_root <folder with room_02/> --tag room01
 """
 
 import argparse
@@ -208,7 +208,7 @@ def error_types(d):
 
 def main():
     p = argparse.ArgumentParser(description="Cross-room evaluation of WiFormer v5 fold models")
-    p.add_argument("--root", default="results/v7/sshar/cross_user/zscore", help="folder with sshar_esp_user_c{f}_<variant>/")
+    p.add_argument("--root", default="results/sshar/cross_user/zscore", help="folder with sshar_esp_user_c{f}_<variant>/")
     p.add_argument("--variant", default="full")
     p.add_argument("--data_root", required=True, help="folder containing only the target room (e.g. room_01/)")
     p.add_argument("--tag", default="room01", help="name of the output folders / summary")

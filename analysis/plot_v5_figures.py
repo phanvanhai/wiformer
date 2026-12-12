@@ -8,7 +8,7 @@ plot_v5_figures.py - figures for the WiFormer v5 slides (SSHAR-ESP, cross-user 5
    (from summary/walk_run_centroid.csv), with the run recall of full -> slow runners = walk/run errors.
 
 Usage
-  python analysis/plot_v5_figures.py --root results/v7/sshar/cross_user/zscore --data_root <folder with room_02/>
+  python analysis/plot_v5_figures.py --root results/sshar/cross_user/zscore --data_root <folder with room_02/>
 """
 
 import argparse
@@ -208,7 +208,7 @@ def fig_walk_run(root, data_root, out):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--root", default="results/v7/sshar/cross_user/zscore")
+    p.add_argument("--root", default="results/sshar/cross_user/zscore")
     p.add_argument("--data_root", default=None, help="folder with room_02/ (for the run recall per subject)")
     args = p.parse_args()
     out_dir = os.path.join(args.root, "summary")

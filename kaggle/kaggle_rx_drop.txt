@@ -7,7 +7,7 @@
 # Settings: GPU T4 (hoặc P100), Internet On.
 # Add Input: xrfdataset/xrf55, whisperyi/xrf55-2, và một dataset chứa checkpoint X1
 #   (thư mục cross_user/sample/xrf55_user_c<f>_<model>/ với best_model.pth + config.json + metrics.json,
-#    cho wiformer_v6 / resnet1d / cnn_gru, fold 0-4: tải lên từ results/v7/xrf55/cross_user/sample).
+#    cho wiformer_v6 / resnet1d / cnn_gru, fold 0-4: tải lên từ results/xrf55/cross_user/sample).
 # Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_rx_drop.zip (không kèm .pth)
 #
 # Đánh giá test + cảnh 2-4 với mỗi tập RX: 0, 1, 2, 01, 02, 12, 012 (012 = kiểm tra lại X1).
@@ -43,8 +43,8 @@ subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR
 
 # ============================== CELL 2 ==============================
 # Input chỉ đọc -> chép các run cần dùng sang Output (rx_drop.json được ghi vào từng run)
-RUNS_DIR = f'{OUTPUT}/results/v7/xrf55/cross_user/sample'
-OUT_DIR  = f'{OUTPUT}/results/v7/xrf55/rx_ablation'
+RUNS_DIR = f'{OUTPUT}/results/xrf55/cross_user/sample'
+OUT_DIR  = f'{OUTPUT}/results/xrf55/rx_ablation'
 for f in FOLDS:
     for m in MODELS:
         src = Path(CKPT_ROOT, f'xrf55_user_c{f}_{m}')
@@ -65,6 +65,6 @@ print('rc =', proc.wait(), f'| {(time.time() - T_START) / 3600:.2f} h')
 
 for p in Path(RUNS_DIR).glob('*/best_model.pth'):              # không đóng gói checkpoint
     p.unlink()
-z = shutil.make_archive(f'{OUTPUT}/results_rx_drop', 'zip', f'{OUTPUT}/results', 'v7')
+z = shutil.make_archive(f'{OUTPUT}/results_rx_drop', 'zip', f'{OUTPUT}/results', 'xrf55')
 print(z, f'{os.path.getsize(z) / 1e6:.1f} MB')
 shutil.rmtree(CODE_DIR, ignore_errors=True)

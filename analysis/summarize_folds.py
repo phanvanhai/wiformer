@@ -12,7 +12,7 @@ reads <run>/test/predictions.csv and reports:
     -> gate_by_class_moment.csv + gate_by_class_moment.png
 
 Usage:
-  python analysis/summarize_folds.py --root results/v7/sshar/cross_user/zscore --variants full gate wo_shape [--out <root>/summary]
+  python analysis/summarize_folds.py --root results/sshar/cross_user/zscore --variants full gate wo_shape [--out <root>/summary]
 """
 
 import argparse

@@ -11,7 +11,7 @@ accuracy per fold with the gap of WiFormer to the best baseline of that fold.
 Output: <root>/summary_position.{md,csv}
 
 Usage:
-  python analysis/summarize_position.py [--root results/v7/sshar/cross_position]
+  python analysis/summarize_position.py [--root results/sshar/cross_position]
 """
 
 import argparse
@@ -68,7 +68,7 @@ def collect(runs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default="results/v7/sshar/cross_position")
+    ap.add_argument("--root", default="results/sshar/cross_position")
     args = ap.parse_args()
 
     runs = find_position_runs(args.root)

@@ -20,5 +20,5 @@ Code for WiFormer (model `wiformer_v6`) and the baselines ResNet1D, CNN-GRU, THA
 ```
 pip install -r requirements.txt
 python main.py --dataset xrf55 --model wiformer_v6 --split_mode user --case_split 0 --data_root <XRF55 scene folders, comma-separated>
-python analysis/summarize_xrf55.py --root results/v7/xrf55/cross_user
+python analysis/summarize_xrf55.py --root results/xrf55/cross_user
 ```
