@@ -111,9 +111,19 @@ def train_one_epoch(
     criterion,
     optimizer,
     device,
+    accum_steps=1,
+    timing=None,
 ):
     """
     Train one epoch.
+
+    timing: optional dict, filled with the seconds spent waiting for data ("data") and in
+    forward / backward / step ("compute"); the GPU is synchronised for this, so use it on
+    one epoch only.
+
+    accum_steps > 1: gradient accumulation -- the optimizer steps every
+    `accum_steps` mini-batches (effective batch = batch_size * accum_steps),
+    so a large model fits in GPU memory with a small per-step batch.
 
     Returns
     -------
@@ -127,16 +137,30 @@ def train_one_epoch(
     correct = 0
     total = 0
 
-    for x, y in loader:
+    accum_steps = max(1, int(accum_steps or 1))
+    n_batches = len(loader)
+    optimizer.zero_grad()
+
+    sync = (lambda: torch.cuda.synchronize()) if torch.cuda.is_available() else (lambda: None)
+    t_data = t_comp = 0.0
+    t0 = time.time()
+    for i, (x, y) in enumerate(loader, start=1):
+        if timing is not None:
+            t1 = time.time()
+            t_data += t1 - t0
         x = x.to(device)
         y = y.to(device)
 
-        optimizer.zero_grad()
-
         output = model(x)
         loss = criterion(output, y)
-        loss.backward()
-        optimizer.step()
+        (loss / accum_steps).backward()
+        if i % accum_steps == 0 or i == n_batches:
+            optimizer.step()
+            optimizer.zero_grad()
+        if timing is not None:
+            sync()
+            t0 = time.time()
+            t_comp += t0 - t1
 
         running_loss += loss.item()
         pred = output.argmax(dim=1)
@@ -145,6 +169,8 @@ def train_one_epoch(
 
     train_loss = running_loss / len(loader)
     train_acc = correct / total
+    if timing is not None:
+        timing.update(data=t_data, compute=t_comp)
 
     return train_loss, train_acc
 
@@ -215,6 +241,7 @@ def evaluate(
 def train(
     model,
     train_loader,
+    val_loader,
     test_loader,
     epochs,
     lr,
@@ -222,6 +249,9 @@ def train(
     save_dir,
     scheduler_cfg=None,
     optimizer_cfg=None,
+    patience=10,
+    accum_steps=1,
+    class_weights=None,
 ):
     """
     Train model.
@@ -235,6 +265,9 @@ def train(
         - warmup_epochs: optional linear warmup
     optimizer_cfg : dict or None
         {"name": "adam" | "adamw", "weight_decay": float}
+    patience : int
+        Early stopping: stop when val acc has not improved for `patience`
+        epochs in a row. 0 or None disables it.
 
     Returns
     -------
@@ -247,7 +280,11 @@ def train(
 
     model = model.to(device)
 
-    criterion = nn.CrossEntropyLoss()
+    # class_weights: list of K floats (weighted CE), or None
+    w = None if class_weights is None else torch.tensor(class_weights, dtype=torch.float32, device=device)
+    criterion = nn.CrossEntropyLoss(weight=w)
+    if w is not None:
+        print(f"Class weights: {[round(float(v), 3) for v in w]}")
     optimizer = create_optimizer(model, lr, optimizer_cfg)
     scheduler = create_scheduler(optimizer, scheduler_cfg)
 
@@ -255,47 +292,58 @@ def train(
 
     best_acc = -1.0  # ensure best_model.pth is saved at least once
     best_epoch = 0
+    epochs_no_improve = 0
 
     start_time = time.time()
     # --------------------------------------------------------
     for epoch in range(1, epochs + 1):
+        timing = {} if epoch == 1 else None
+        t_ep = time.time()
         train_loss, train_acc = train_one_epoch(
             model=model,
             loader=train_loader,
             criterion=criterion,
             optimizer=optimizer,
             device=device,
+            accum_steps=accum_steps,
+            timing=timing,
         )
+        t_val = time.time()
 
-        test_loss, test_acc, y_true, y_pred = evaluate(
+        val_loss, val_acc, _, _ = evaluate(
             model=model,
-            loader=test_loader,
+            loader=val_loader,
             criterion=criterion,
             device=device,
         )
+        if timing is not None:
+            print(f"Epoch 1 time: train {t_val - t_ep:.1f} s (waiting for data {timing['data']:.1f} s, "
+                  f"compute {timing['compute']:.1f} s) | val {time.time() - t_val:.1f} s")
 
         history.append({
             "epoch": epoch,
             "train_loss": train_loss,
             "train_acc": train_acc,
-            "test_loss": test_loss,
-            "test_acc": test_acc,
+            "val_loss": val_loss,
+            "val_acc": val_acc,
+            "lr": optimizer.param_groups[0]["lr"],
         })
 
         print(
             f"[{epoch:03d}/{epochs}] "
             f"Train Loss: {train_loss:.4f}  "
             f"Train Acc: {train_acc:.4f}  "
-            f"Test Loss: {test_loss:.4f}  "
-            f"Test Acc: {test_acc:.4f}"
+            f"Val Loss: {val_loss:.4f}  "
+            f"Val Acc: {val_acc:.4f}"
         )
 
         # ----------------------------------------------------
-        # Save best model
+        # Save best model (selected on VAL, never on test)
         # ----------------------------------------------------
-        if test_acc > best_acc:
-            best_acc = test_acc
+        if val_acc > best_acc:
+            best_acc = val_acc
             best_epoch = epoch
+            epochs_no_improve = 0
             torch.save(
                 model.state_dict(),
                 os.path.join(
@@ -309,9 +357,21 @@ def train(
                 scheduler,
                 lr_scheduler.ReduceLROnPlateau,
             ):
-                scheduler.step(test_loss)
+                scheduler.step(val_loss)
             else:
                 scheduler.step()
+
+        # ----------------------------------------------------
+        # Early stopping (on val acc)
+        # ----------------------------------------------------
+        if epoch != best_epoch:
+            epochs_no_improve += 1
+        if patience and epochs_no_improve >= patience:
+            print(
+                f"Early stopping at epoch {epoch}: val acc has not improved "
+                f"for {patience} epochs (best {best_acc:.4f} @ epoch {best_epoch})"
+            )
+            break
 
     # --------------------------------------------------------
     # Training finished
@@ -320,7 +380,7 @@ def train(
 
     print("\nTraining Finished")
     print(f"Best Epoch : {best_epoch}")
-    print(f"Best Acc   : {best_acc:.4f}")
+    print(f"Best Val Acc: {best_acc:.4f}")
     print(f"Time       : {elapsed:.1f} sec")
 
     # --------------------------------------------------------
@@ -349,7 +409,7 @@ def train(
     )
 
     # --------------------------------------------------------
-    # Final evaluation
+    # Final evaluation on TEST (best-on-val checkpoint)
     # --------------------------------------------------------
     test_loss, test_acc, y_true, y_pred = evaluate(
         model=model,
@@ -357,6 +417,7 @@ def train(
         criterion=criterion,
         device=device,
     )
+    print(f"Test Acc   : {test_acc:.4f}")
 
     return (
         history,

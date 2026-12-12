@@ -5,9 +5,11 @@ from .cnn5 import CNN5
 from .resnet18 import ResNet18
 from .resnet1d import resnet18_1d
 from .bilstm import BiLSTM
-from .vit import ViT
 from .cnn_gru import CNN_GRU
 from .wiformer import WiFormer
+from .wiformer_v4 import WiFormerV4
+from .wiformer_v5 import WiFormerV5
+from .wiformer_v6 import WiFormerV6
 
 SUPPORTED_MODELS = [
     "mlp",
@@ -18,6 +20,12 @@ SUPPORTED_MODELS = [
     "resnet1d",
     "cnn_gru",
     "wiformer",
+    "wiformer_v4",
+    "wiformer_v5",
+    "wiformer_v6",
+    "bimamba",
+    "that",
+    "amcs",
 ]
 
 
@@ -48,6 +56,7 @@ def get_model(model_name, input_shape, num_classes, **kwargs):
         )
 
     if model_name == "vit":
+        from .vit import ViT                 # lazy import: needs einops
         return ViT(
             input_shape=input_shape,
             num_classes=num_classes,
@@ -76,6 +85,52 @@ def get_model(model_name, input_shape, num_classes, **kwargs):
 
     if model_name == "wiformer":
         return WiFormer(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "wiformer_v4":
+        return WiFormerV4(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "wiformer_v5":
+        return WiFormerV5(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "wiformer_v6":
+        return WiFormerV6(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "bimamba":
+        # lazy import: needs mamba_ssm (CUDA); the other models run without it
+        from .bimamba import BiMamba
+        return BiMamba(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "that":
+        from .that import THAT
+        return THAT(
+            input_shape=input_shape,
+            num_classes=num_classes,
+            **kwargs,
+        )
+
+    if model_name == "amcs":
+        from .amcs_tcn import AMCS
+        return AMCS(
             input_shape=input_shape,
             num_classes=num_classes,
             **kwargs,

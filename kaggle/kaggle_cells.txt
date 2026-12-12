@@ -1,0 +1,178 @@
+############################################################################
+# KAGGLE - WiFormer v6: 2 ô code
+#   CELL 1: cấu hình + lấy code   (chỉ cần sửa phần cấu hình)
+#   CELL 2: chạy + tổng hợp + đóng gói Output   (không sửa)
+#
+# Settings: GPU T4 (hoặc P100), Internet On. Add Input: dataset SSHAR-ESP (room 2) hoặc UT_HAR,
+#   ĐÚNG với DATASET trong cấu hình.
+# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_<RUN_TAG>.zip
+#
+# Train: Adam, lr 1e-3, warmup 5 epoch + cosine về 0 ở epoch 100, không dừng sớm,
+#   checkpoint = epoch có val acc cao nhất. Seed mặc định 42.
+# Chạy tiếp phiên sau: thêm Output phiên trước làm Input, đặt PREV_RESULTS (run đã xong được bỏ qua).
+#
+# ------------------------------- v6 --------------------------------------
+# Góc nhìn = RX (anten của một RX gộp theo subcarrier); W, K, số lớp Khối 3 suy ra từ fs, T:
+#   SSHAR-ESP: 3 RX x 1 anten x 56 sub, W 64, K 30, Khối 3 6 lớp  -> GIỐNG HỆT v5: dùng lại kết quả v5
+#              (ở máy: results/v7/sshar/cross_user/zscore), không cần chạy lại.
+#   UT_HAR   : 1 RX x 3 anten x 30 sub, W 32, K 14, Khối 3 3 lớp  -> cần chạy mới.
+#
+# ---------------------------- CẤU HÌNH MẪU ----------------------------
+# Chọn DATASET ở CELL 1, rồi sửa khối SSHAR_* hoặc UT_* tương ứng (khối kia bị bỏ qua).
+#
+# UT_HAR (split có sẵn), 5 seed: UT_SEEDS = [42, 3407, 1024, 2024, 0]
+#   UT_VARIANTS = ['nonorm']   min-max toàn cục theo train (giống AMCS-TCN)        <- đang điền sẵn (seed 42)
+#   UT_VARIANTS = ['full']     z-score theo RX (chuẩn hoá của mô hình chính)
+#
+# SSHAR-ESP, chéo người: SSHAR_CASES = danh sách fold 0..4, chạy lần lượt trong một phiên. ~3 h / fold,
+#   một phiên Kaggle tối đa ~12 h -> tối đa 3 fold / phiên (vd account 1: [0, 1, 2], account 2: [3, 4]).
+#   Chỉ cần cho biến thể mới, các biến thể dưới đây đã có ở v5 (giống hệt v6).
+#   SSHAR_VARIANTS = ['minmax']   min-max toàn cục theo train của fold (như AMCS-TCN), 5 fold
+#
+# SSHAR-ESP, chéo vị trí (nhánh cross_position): SSHAR_SPLIT = 'position', SSHAR_CASES = fold 0..3,
+#   fold f giữ 2 vị trí làm test (mọi người): (1,3), (2,4), (5,7), (6,8); vị trí còn lại train:val = 3:1.
+#   Thư mục run: sshar_esp_position_c<f>_full. ~3 h / fold:
+#   phiên 1: SSHAR_CASES = [0, 1, 2], SSHAR_VARIANTS = ['full']   <- đang điền sẵn
+#   phiên 2: SSHAR_CASES = [3],       SSHAR_VARIANTS = ['full']
+#
+# ------------------------------ BIẾN THỂ --------------------------------
+# (python ablation.py --model=wiformer_v6 --list; kiến trúc: WiFormer_v6_Architecture.md)
+#   full        v6: mỗi khoảnh khắc 2 nhánh: hình dạng (Conv -> gộp anten -> Khối 2) + tốc độ (phổ Hann
+#               trung bình mọi kênh), gộp Linear(2D -> D), modality dropout 0.5 -> Khối 3  [mô hình chính]
+#   gate        gộp bằng cổng vô hướng thay cho gộp tuyến tính
+#   wo_shape    chỉ nhánh tốc độ          wo_speed    chỉ nhánh hình dạng
+#   wo_mdrop    không modality dropout    shape_mean  Khối 2 = trung bình các token (rx, sub)
+#   k2_nobias   Khối 2 không có bias vị trí
+#   wo_order    Khối 3 = trung bình các khoảnh khắc
+#   sym_bias    bias Khối 3 đối xứng b[|i-j|]
+#   no_overlap  CHỈ SSHAR: stride = W (K = 15)     no_win   CHỈ SSHAR: một khoảnh khắc = cả chuỗi (K = 1)
+#   nonorm      CHỈ UT_HAR: đầu vào = min-max toàn cục theo train (giống AMCS-TCN), thay cho
+#               chuẩn hoá theo mẫu của loader (giữ mức biên độ)
+#   minmax      CHỈ SSHAR: như nonorm nhưng cho SSHAR (min / max của tập train của fold,
+#               --sshar_norm=minmax_train)
+#
+# ------------------------------- EXTRA ----------------------------------
+# Tham số thêm cho main.py, áp dụng cho mọi biến thể (ghi đè tham số của biến thể):
+#   --epochs=2                       chạy thử nhanh
+#   --k3_layers=N                    ép số lớp Khối 3 (mặc định: max(2, round(K/5)))
+#   --class_weights=auto | K số      CE có trọng số (thứ tự lớp của dataset; UT_HAR khác SSHAR!)
+#   --window=.. --stride=..          ép độ dài / bước khoảnh khắc (mặc định: bội 16 gần 0.3 s, W/2)
+#
+# ------------------------------ KẾT QUẢ ---------------------------------
+# Mỗi run một thư mục <dataset>_<split>_<variant>[_s<seed>]: ut_har_official_nonorm_s3407, ...
+#   (seed 42 không có hậu tố). Cùng biến thể nhưng EXTRA khác vẫn ra cùng tên thư mục -> khi tải về,
+#   giữ mỗi RUN_TAG trong một thư mục riêng.
+############################################################################
+
+
+# ============================== CELL 1 ==============================
+# ---- đường dẫn dataset (thư mục Input trên Kaggle) ----
+DATA_PATHS = {
+    'sshar_esp': '/kaggle/input/datasets/phanvanhai/cmr-har-room2',   # thư mục chứa room_02/
+    'ut_har':    '/kaggle/input/datasets/phanvanhai/ut-har/UT_HAR',   # chứa data/ và label/
+}
+
+REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
+BRANCH     = 'cross_position'
+MODEL      = 'wiformer_v6'
+
+# ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
+DATASET = 'sshar_esp'              # <-- chọn: 'sshar_esp' | 'ut_har'  (Add Input đúng dataset này)
+
+# ----- dùng khi DATASET = 'sshar_esp' -----
+SSHAR_SPLIT    = 'position'        # 'user' (chéo người, fold 0..4) | 'position' (chéo vị trí, fold 0..3)
+SSHAR_CASES    = [0, 1, 2]         # danh sách fold, chạy lần lượt (tối đa 3 fold / phiên ~12 h)
+SSHAR_VARIANTS = ['full']
+SSHAR_SEEDS    = [42]
+SSHAR_EXTRA    = ''
+SSHAR_RUN_TAG  = f'sshar_v6_{SSHAR_SPLIT}_' + '-'.join(SSHAR_VARIANTS) + '_c' + ''.join(map(str, SSHAR_CASES))
+
+# ----- dùng khi DATASET = 'ut_har' (split có sẵn) -----
+UT_VARIANTS    = ['nonorm']        # nonorm (min-max toàn cục, như AMCS-TCN) | full (z-score theo RX)
+UT_SEEDS       = [42]
+UT_EXTRA       = ''
+UT_RUN_TAG     = 'ut_har_v6_nonorm'
+
+PREV_RESULTS = ''                  # vd '/kaggle/input/<output-phien-truoc>/results/<RUN_TAG>'
+# -------------------------------------------------------------
+
+if DATASET == 'sshar_esp':
+    SPLIT_MODE, CASES = SSHAR_SPLIT, list(SSHAR_CASES)
+    N_FOLDS = {'user': 5, 'position': 4}
+    assert SPLIT_MODE in N_FOLDS, "SSHAR_SPLIT phải là 'user' hoặc 'position'"
+    assert CASES and all(c in range(N_FOLDS[SPLIT_MODE]) for c in CASES),         f'SSHAR_CASES: các fold trong 0..{N_FOLDS[SPLIT_MODE] - 1} (split {SPLIT_MODE})'
+    assert len(CASES) <= 3, 'quá 3 fold (~9 h) sẽ vượt giới hạn ~12 h của một phiên Kaggle'
+    VARIANTS, SEEDS, EXTRA, RUN_TAG = SSHAR_VARIANTS, SSHAR_SEEDS, SSHAR_EXTRA, SSHAR_RUN_TAG
+    assert not any(v.startswith('nonorm') for v in VARIANTS), 'biến thể nonorm* chỉ dùng cho UT_HAR'
+    assert '1,1,0.8,1,0.8,1.5,2' not in EXTRA, 'class weight này là của UT_HAR'
+elif DATASET == 'ut_har':
+    SPLIT_MODE, CASES = 'user', [0]   # UT_HAR bỏ qua hai biến này (một split cố định)
+    VARIANTS, SEEDS, EXTRA, RUN_TAG = UT_VARIANTS, UT_SEEDS, UT_EXTRA, UT_RUN_TAG
+    assert 'minmax' not in VARIANTS, "biến thể minmax chỉ dùng cho SSHAR (UT_HAR: dùng 'nonorm')"
+else:
+    raise ValueError(f'DATASET phải là sshar_esp hoặc ut_har, không phải {DATASET!r}')
+print(f'DATASET = {DATASET} | SPLIT = {SPLIT_MODE} | FOLDS = {CASES} | VARIANTS = {VARIANTS} | SEEDS = {SEEDS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
+
+import os, subprocess, shutil, shlex, time
+from pathlib import Path
+CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
+DATA_ROOT = DATA_PATHS[DATASET]
+assert Path(DATA_ROOT).is_dir(), f'Không thấy {DATA_ROOT}: kiểm tra Add Input / DATA_PATHS'
+print('DATA_ROOT =', DATA_ROOT); print(sorted(os.listdir(DATA_ROOT))[:10])
+
+subprocess.run(['rm', '-rf', CODE_DIR], check=True)
+subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR], check=True)
+!cd {CODE_DIR} && git log -1 --format='commit %h | %ci | %s'
+!pip install -q einops thop
+
+
+# ============================== CELL 2 ==============================
+import json
+import pandas as pd
+
+def run(cmd):
+    print('$', ' '.join(cmd), flush=True)
+    proc = subprocess.Popen(cmd, cwd=CODE_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line, end='', flush=True)
+    return proc.wait()
+
+RESULT_BASE = f'{OUTPUT}/results/{RUN_TAG}'
+os.makedirs(RESULT_BASE, exist_ok=True)
+if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong sẽ bị --skip_done bỏ qua
+    shutil.copytree(PREV_RESULTS, RESULT_BASE, dirs_exist_ok=True)
+
+t0 = time.time()
+for CASE in CASES:                                       # mỗi fold một lần gọi; thư mục run có số fold
+    tf = time.time()
+    run(['python', '-u', 'ablation.py', f'--model={MODEL}', f'--data_root={DATA_ROOT}',
+         f'--dataset={DATASET}', f'--result_root={RESULT_BASE}', '--skip_done',
+         f'--split_mode={SPLIT_MODE}', f'--case_split={CASE}',
+         '--seeds', *map(str, SEEDS),
+         '--variants', *VARIANTS, '--extra', *shlex.split(EXTRA)])
+    print(f'[fold {CASE}] {(time.time() - tf) / 3600:.2f} h', flush=True)
+print(f'\nTotal time: {(time.time() - t0) / 3600:.2f} h')
+
+# Kiểm tra: mọi run đúng dataset
+for cfg in sorted(Path(RESULT_BASE).glob('*/config.json')):
+    c = json.loads(cfg.read_text())
+    flag = 'OK' if c.get('dataset') == DATASET and (DATASET != 'sshar_esp' or c.get('split_mode') == SPLIT_MODE) else 'SAI DATASET / SPLIT!'
+    print(f'[{flag}] {cfg.parent.name}: dataset={c.get("dataset")} split_mode={c.get("split_mode")} case_split={c.get("case_split")} seed={c.get("seed")} '
+          f'class_weights={c.get("class_weights")} k3_layers={c.get("k3_layers")} sshar_norm={c.get("sshar_norm")} ut_har_norm={c.get("ut_har_norm")}')
+
+# Tổng hợp (kể cả run từ phiên trước)
+for csv in sorted(Path(RESULT_BASE).glob('ablation_*.csv')):
+    df = pd.read_csv(csv)
+    df = df[[c for c in ['folder', 'seed', 'accuracy', 'f1_macro', 'val_acc', 'train_acc', 'delta_acc',
+                         'best_epoch', 'epochs_trained', 'total_params', 'training_time'] if c in df]]
+    print('\n#', csv.name); print(df.round(4).to_string(index=False))
+for d in sorted(p for p in Path(RESULT_BASE).iterdir() if p.is_dir()):
+    print(f'\n######## {d.name}')
+    for f in ('summary_splits.csv', 'test/confusion_matrix_rowpct.csv',
+              'view_contribution.json', 'rx_permutation.json'):
+        if (d / f).exists():
+            print(f'# {f}\n' + (d / f).read_text())
+
+zip_path = shutil.make_archive(f'{OUTPUT}/results_{RUN_TAG}', 'zip', f'{OUTPUT}/results', RUN_TAG)
+print(zip_path, f'{os.path.getsize(zip_path) / 1e6:.1f} MB')
+shutil.rmtree(CODE_DIR, ignore_errors=True)

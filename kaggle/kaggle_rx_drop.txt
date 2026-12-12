@@ -1,0 +1,70 @@
+############################################################################
+# KAGGLE - XRF55 X5 R2: mất RX lúc test (mô hình 3 RX của X1, không train lại): 2 ô code
+#   CELL 1: cấu hình + lấy code (chỉ sửa phần cấu hình)
+#   CELL 2: chạy + đóng gói Output (không sửa)
+# Thiết kế: doc/thiet_ke_thi_nghiem_q1.md (X5)
+#
+# Settings: GPU T4 (hoặc P100), Internet On.
+# Add Input: xrfdataset/xrf55, whisperyi/xrf55-2, và một dataset chứa checkpoint X1
+#   (thư mục cross_user/sample/xrf55_user_c<f>_<model>/ với best_model.pth + config.json + metrics.json,
+#    cho wiformer_v6 / resnet1d / cnn_gru, fold 0-4: tải lên từ results/v7/xrf55/cross_user/sample).
+# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_rx_drop.zip (không kèm .pth)
+#
+# Đánh giá test + cảnh 2-4 với mỗi tập RX: 0, 1, 2, 01, 02, 12, 012 (012 = kiểm tra lại X1).
+#   wiformer_v6: remove (chạy với n_rx = số RX còn lại) và zero (RX mất = 0); resnet1d / cnn_gru: zero.
+# Thời gian ước lượng: < 1 h (chỉ suy luận).
+############################################################################
+
+
+# ============================== CELL 1 ==============================
+XRF_ROOTS = '/kaggle/input/datasets/xrfdataset/xrf55,/kaggle/input/datasets/whisperyi/xrf55-2'
+REPO_URL  = 'https://github.com/phanvanhai/wiformer.git'
+BRANCH    = 'ablation_rx'
+
+# ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
+CKPT_ROOT = '/kaggle/input/<dataset-checkpoint-x1>/sample'   # thư mục chứa xrf55_user_c<f>_<model>/
+MODELS    = ['wiformer_v6', 'resnet1d', 'cnn_gru']
+FOLDS     = [0, 1, 2, 3, 4]
+# -------------------------------------------------------------
+
+import os, subprocess, shutil, time
+from pathlib import Path
+T_START = time.time()
+CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
+for r in XRF_ROOTS.split(','):
+    assert Path(r).is_dir(), f'Không thấy {r}: kiểm tra Add Input'
+assert Path(CKPT_ROOT).is_dir(), f'Không thấy {CKPT_ROOT}: kiểm tra Add Input (checkpoint X1)'
+
+subprocess.run(['rm', '-rf', CODE_DIR], check=True)
+subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR], check=True)
+!cd {CODE_DIR} && git log -1 --format='commit %h | %ci | %s'
+!pip install -q einops thop timm
+
+
+# ============================== CELL 2 ==============================
+# Input chỉ đọc -> chép các run cần dùng sang Output (rx_drop.json được ghi vào từng run)
+RUNS_DIR = f'{OUTPUT}/results/v7/xrf55/cross_user/sample'
+OUT_DIR  = f'{OUTPUT}/results/v7/xrf55/rx_ablation'
+for f in FOLDS:
+    for m in MODELS:
+        src = Path(CKPT_ROOT, f'xrf55_user_c{f}_{m}')
+        assert (src / 'best_model.pth').exists(), f'Thiếu {src}/best_model.pth'
+        dst = Path(RUNS_DIR, src.name)
+        dst.mkdir(parents=True, exist_ok=True)
+        for fn in ('best_model.pth', 'config.json', 'metrics.json'):
+            if (src / fn).exists():
+                shutil.copy(src / fn, dst / fn)
+
+cmd = ['python', '-u', 'analysis/eval_rx_drop.py', '--root', RUNS_DIR, '--data_root', XRF_ROOTS, '--out', OUT_DIR,
+       '--models', *MODELS, '--folds', *map(str, FOLDS)]
+print('$', ' '.join(cmd), flush=True)
+proc = subprocess.Popen(cmd, cwd=CODE_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+for line in proc.stdout:
+    print(line, end='', flush=True)
+print('rc =', proc.wait(), f'| {(time.time() - T_START) / 3600:.2f} h')
+
+for p in Path(RUNS_DIR).glob('*/best_model.pth'):              # không đóng gói checkpoint
+    p.unlink()
+z = shutil.make_archive(f'{OUTPUT}/results_rx_drop', 'zip', f'{OUTPUT}/results', 'v7')
+print(z, f'{os.path.getsize(z) / 1e6:.1f} MB')
+shutil.rmtree(CODE_DIR, ignore_errors=True)

@@ -1,0 +1,172 @@
+############################################################################
+# KAGGLE - XRF55 v7 (X1 cross-user / X2 repeat / X4 55 lớp / X5 bớt RX): 2 ô code
+#   CELL 1: cấu hình + lấy code (chỉ sửa phần cấu hình)
+#   CELL 2: chạy + kiểm tra + đóng gói Output (không sửa)
+# Thiết kế: doc/thiet_ke_thi_nghiem_q1.md (X1, X2, X3, X4, X5)
+#
+# Settings: GPU T4 (hoặc P100), Internet On.
+# Add Input: CẢ HAI dataset xrfdataset/xrf55 và whisperyi/xrf55-2.
+# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_xrf55_<RUN_TAG>.zip
+#
+# Công thức train giống hệt cho mọi mô hình (truyền tường minh trong lệnh): Adam lr 1e-3, batch 32, 100 epoch,
+#   warmup 5 + cosine, không dừng sớm, không nhiễu jitter, checkpoint = val acc cao nhất, không class weight.
+# Chuẩn hoá (loader làm, cho mọi mô hình): sample = theo mẫu (trừ TB thời gian từng kênh, chia 1 std mỗi
+#   (RX, anten)); raw = biên độ thô như code XRF55 (chỉ ResNet1D).
+# Thứ tự kênh của file = (RX, sub, anten), loader đổi sang (RX, anten, sub) (đã kiểm tra X0b / X0c).
+#
+# EXP:
+#   'x1' : chéo người, cảnh 1, 14 lớp (31-44), fold f: test = người 6f+1..6f+6, val = nhóm kế, train = 18 người
+#          -> results/v7/xrf55/cross_user/<norm>/xrf55_user_c<f>_<model>
+#   'x2' : giao thức chính thức (cảnh 1, 30 người, 14 lớp), lần lặp 1-12 / 13-14 / 15-20 (FOLDS bỏ qua)
+#          -> results/v7/xrf55/repeat/<norm>/xrf55_repeat_<model>
+#   'x4' : như x1 nhưng 55 lớp, 100 Hz (T 500)
+#          -> results/v7/xrf55/cross_user55/<norm>/xrf55_user_c<f>_<model>
+#   'x5' : như x1 nhưng chỉ giữ các RX trong XRF_RX (train + test + cảnh đều chỉ thấy các RX đó)
+#          -> results/v7/xrf55/rx_ablation/rx<XRF_RX>/<norm>/xrf55_user_c<f>_<model>   (vd rx0, rx02)
+#          bản 3 RX = kết quả X1 (không chạy lại). Mô hình: wiformer_v6 resnet1d cnn_gru (THAT / AMCS cố định 3 RX)
+#   Mọi run: sau khi train, checkpoint tốt nhất được chạy trên cảnh 2, 3, 4 (X3, không train lại) -> <run>/scene<k>/
+#
+# Phiên X1 cho một fold (mỗi notebook = 1 phiên, mỗi biến gán MỘT lần):
+#   phiên A: RUNS = ['wiformer_v6/sample']                                                      (~5 h, ước lượng)
+#   phiên B: RUNS = ['resnet1d/sample', 'resnet1d/raw', 'cnn_gru/sample', 'that/sample', 'amcs/sample'] (~8 h)
+# Ablation WiFormer trên X1 (chỉ nhánh tốc độ), 5 fold: EXP = 'x1', FOLDS = [0,1,2,3,4],
+#   RUNS = ['wiformer_v6:wo_shape/sample'] -> cross_user/sample/xrf55_user_c<f>_wiformer_v6_wo_shape
+# Phiên X5 (tiết kiệm: 1 RX, 5 fold, norm sample), mỗi phiên một XRF_RX:
+#   phiên A: XRF_RX = '0', FOLDS = [0,1,2,3,4], RUNS = ['wiformer_v6/sample']               (~1/3 thời gian X1)
+#   phiên B: XRF_RX = '0', FOLDS = [0,1,2,3,4], RUNS = ['resnet1d/sample', 'cnn_gru/sample']
+#   rồi lặp lại với XRF_RX = '1' và '2'
+# Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử). AMCS trên XRF55: 3 luồng (1 RX) x 90 kênh.
+# Chạy tiếp phiên sau: thêm Output phiên trước làm Input, PREV_RESULTS = thư mục results/v7/xrf55 của phiên đó
+#   (run đã có test/predictions.csv được bỏ qua).
+############################################################################
+
+
+# ============================== CELL 1 ==============================
+XRF_ROOTS  = '/kaggle/input/datasets/xrfdataset/xrf55,/kaggle/input/datasets/whisperyi/xrf55-2'
+REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
+BRANCH     = 'ablation_rx'
+
+# ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
+EXP          = 'x1'                       # 'x1' | 'x2' | 'x4' | 'x5'
+XRF_RX       = '0'                        # chỉ dùng khi EXP = 'x5': các RX giữ lại, vd '0', '1', '2', '0,2'
+FOLDS        = [0]                        # x1 / x4: con của 0..4 (x2 bỏ qua)
+RUNS         = ['wiformer_v6/sample']     # '<model>/<norm>', model: wiformer_v6 resnet1d cnn_gru that amcs; norm: sample raw
+                                          # ablation WiFormer: 'wiformer_v6:<ablation>/<norm>', vd 'wiformer_v6:wo_shape/sample'
+SEED         = 42
+MAX_HOURS    = 11                         # không bắt đầu run mới khi phiên đã chạy quá số giờ này
+EXTRA        = ''                         # vd '--epochs 1' để chạy thử
+PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truoc>/results/v7/xrf55'
+# -------------------------------------------------------------
+
+EXPS = {'x1': dict(sub='cross_user', split='user', classes='body14', fs=200),
+        'x2': dict(sub='repeat', split='repeat', classes='body14', fs=200),
+        'x4': dict(sub='cross_user55', split='user', classes='all55', fs=100),
+        'x5': dict(sub='rx_ablation', split='user', classes='body14', fs=200)}
+ALL_MODELS, ALL_NORMS = ('wiformer_v6', 'resnet1d', 'cnn_gru', 'that', 'amcs'), ('sample', 'raw')
+assert EXP in EXPS, f'EXP phải là một trong {list(EXPS)}'
+V6_ABLATIONS = ('wo_shape', 'wo_speed', 'shape_mean', 'wo_order')
+def parse_run(r):                         # '<model>[:<ablation>]/<norm>' -> (model, ablation or None, norm)
+    mv, norm = r.split('/')
+    model, _, abl = mv.partition(':')
+    return model, abl or None, norm
+assert RUNS and all(r.count('/') == 1 and parse_run(r)[0] in ALL_MODELS and parse_run(r)[2] in ALL_NORMS
+                    for r in RUNS), f'RUNS: "<model>/<norm>", model trong {ALL_MODELS}, norm trong {ALL_NORMS}'
+assert all(parse_run(r)[1] is None or (parse_run(r)[0] == 'wiformer_v6' and parse_run(r)[1] in V6_ABLATIONS)
+           for r in RUNS), f'ablation chỉ cho wiformer_v6, một trong {V6_ABLATIONS}'
+E = dict(EXPS[EXP], rx='0,1,2')
+if EXP == 'x5':
+    rx = sorted({int(r) for r in XRF_RX.split(',') if r.strip()})
+    assert rx and set(rx) <= {0, 1, 2} and len(rx) < 3, "XRF_RX: tập con thật sự của 0,1,2 (3 RX = X1)"
+    assert all(parse_run(r)[0] in ('wiformer_v6', 'resnet1d', 'cnn_gru') for r in RUNS), 'x5: chỉ wiformer_v6 resnet1d cnn_gru'
+    E['rx'] = ','.join(map(str, rx))
+    E['sub'] = f"rx_ablation/rx{''.join(map(str, rx))}"
+if E['split'] == 'repeat':
+    FOLDS = [0]
+assert FOLDS and all(f in range(5) for f in FOLDS), 'FOLDS: các fold trong 0..4'
+import re
+RUN_TAG = f'{EXP}_' + (f"rx{E['rx'].replace(',', '')}_" if EXP == 'x5' else '') + ('repeat' if E['split'] == 'repeat' else 'fold' + '-'.join(map(str, FOLDS)))
+RUN_TAG += '_' + '-'.join(r.replace('/', '-').replace(':', '-') for r in RUNS)
+if EXTRA:                                 # cờ thêm ghi vào tên, vd '--epochs 1' -> '_x-epochs-1'
+    RUN_TAG += '_x-' + re.sub(r'[^A-Za-z0-9_.]+', '-', EXTRA.replace('--', ' ').strip())
+print(f'EXP = {EXP} {E} | FOLDS = {FOLDS} | RUNS = {RUNS} | SEED = {SEED} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
+
+import os, subprocess, shutil, shlex, time
+from pathlib import Path
+T_START = time.time()
+CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
+for r in XRF_ROOTS.split(','):
+    assert Path(r).is_dir(), f'Không thấy {r}: kiểm tra Add Input (cần cả 2 dataset)'
+
+subprocess.run(['rm', '-rf', CODE_DIR], check=True)
+subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR], check=True)
+!cd {CODE_DIR} && git log -1 --format='commit %h | %ci | %s'
+!pip install -q einops thop timm
+
+
+# ============================== CELL 2 ==============================
+import json
+
+def run(cmd):
+    print('$', ' '.join(cmd), flush=True)
+    proc = subprocess.Popen(cmd, cwd=CODE_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line, end='', flush=True)
+    return proc.wait()
+
+RESULT_BASE = f'{OUTPUT}/results/v7/xrf55/{E["sub"]}'
+os.makedirs(RESULT_BASE, exist_ok=True)
+if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong (có test/predictions.csv) được bỏ qua
+    shutil.copytree(PREV_RESULTS, f'{OUTPUT}/results/v7/xrf55', dirs_exist_ok=True)
+
+TRAIN = ['--epochs', '100', '--batch_size', '32', '--lr', '1e-3', '--optimizer', 'adam', '--weight_decay', '0',
+         '--warmup_epochs', '5', '--scheduler', 'cosineannealinglr', '--patience', '0']
+DATA = ['--split_mode', E['split'], '--xrf_classes', E['classes'], '--xrf_fs', str(E['fs']), '--xrf_rx', E['rx'], '--seed', str(SEED)]
+jobs = []
+for f in FOLDS:
+    for r in RUNS:
+        model, abl, norm = parse_run(r)
+        tag = model + (f'_{abl}' if abl else '')          # tên run riêng cho ablation, không trùng bản full
+        name = f'xrf55_repeat_{tag}' if E['split'] == 'repeat' else f'xrf55_user_c{f}_{tag}'
+        jobs.append((name, norm, model, ['--case_split', str(f)] + (['--v6_ablation', abl] if abl else [])))
+
+def zip_results():
+    z = shutil.make_archive(f'{OUTPUT}/results_xrf55_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'v7')
+    print(z, f'{os.path.getsize(z) / 1e6:.1f} MB', flush=True)
+
+done, failed, skipped = [], [], []
+for name, norm, model, split_args in jobs:
+    run_dir = Path(RESULT_BASE, norm, name)
+    if (run_dir / 'test' / 'predictions.csv').exists():
+        print(f'[skip] {norm}/{name}: đã có kết quả', flush=True)
+        done.append(f'{norm}/{name}')
+        continue
+    hours = (time.time() - T_START) / 3600
+    if hours > MAX_HOURS:
+        print(f'[stop] đã chạy {hours:.2f} h > MAX_HOURS = {MAX_HOURS}: không bắt đầu {norm}/{name}', flush=True)
+        skipped.append(f'{norm}/{name}')
+        continue
+    t = time.time()
+    rc = run(['python', '-u', 'main.py', '--dataset', 'xrf55', '--model', model, '--data_root', XRF_ROOTS,
+              *DATA, *split_args, '--xrf_norm', norm, *TRAIN,
+              '--result_root', f'{RESULT_BASE}/{norm}', '--run_dir', name, *shlex.split(EXTRA)])
+    ok = rc == 0 and (run_dir / 'test' / 'predictions.csv').exists()
+    print(f'[{"done" if ok else "FAILED"}] {norm}/{name}: {(time.time() - t) / 3600:.2f} h', flush=True)
+    (done if ok else failed).append(f'{norm}/{name}')
+    zip_results()                                        # lưu sau mỗi run, kể cả khi lỗi
+
+print(f'\nTotal time: {(time.time() - T_START) / 3600:.2f} h')
+print('Xong   :', done or '-')
+print('Lỗi    :', failed or '-')
+print('Chưa chạy (hết giờ):', skipped or '-')
+
+# Kiểm tra cấu hình mọi run
+KEYS = ['dataset', 'split_mode', 'case_split', 'xrf_classes', 'xrf_norm', 'xrf_fs', 'xrf_rx', 'model', 'v6_ablation', 'batch_size', 'lr',
+        'warmup_epochs', 'scheduler', 'patience', 'epochs', 'seed', 'class_weights', 'window', 'fs']
+for cfg in sorted(Path(RESULT_BASE).glob('*/*/config.json')):
+    c = json.loads(cfg.read_text())
+    print(f'{cfg.parent.parent.name}/{cfg.parent.name}: ' + ' '.join(f'{k}={c.get(k)}' for k in KEYS))
+
+# Bảng tổng hợp (test + cảnh 2-4) của các run có trong thư mục
+!cd {CODE_DIR} && python analysis/summarize_xrf55.py --root {RESULT_BASE}
+zip_results()
+shutil.rmtree(CODE_DIR, ignore_errors=True)

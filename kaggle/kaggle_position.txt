@@ -1,0 +1,125 @@
+############################################################################
+# KAGGLE - SSHAR-ESP chéo vị trí: WiFormer + 4 baseline trong MỘT notebook, 2 ô code
+#   CELL 1: cấu hình + lấy code (chỉ sửa phần cấu hình)
+#   CELL 2: chạy + kiểm tra + tổng hợp + đóng gói Output (không sửa)
+#
+# Settings: GPU T4 (hoặc P100), Internet On. Add Input: dataset cmr-har-room2 (chứa room_02/).
+# Save Version -> Save & Run All (Commit). Kết quả: tab Output, results_position_<RUN_TAG>.zip
+#
+# Chia (--split_mode position): 4 fold, fold f giữ 2 vị trí làm test cho mọi người:
+#   fold 0: (1,3)  fold 1: (2,4)  fold 2: (5,7)  fold 3: (6,8); vị trí còn lại train:val = 3:1
+#   (phân tầng theo lớp, seed 42) -> 3600 / 1200 / 1600 mẫu. Chỉ room_02, z-score theo mẫu.
+# Công thức chung cho MỌI mô hình (truyền tường minh): Adam lr 1e-3, batch 32, 100 epoch, warmup 5 + cosine,
+#   không dừng sớm, checkpoint = val acc cao nhất, seed 42.
+#
+# Thời gian ước tính / fold: WiFormer ~3 h, ResNet1D ~0.2 h, CNN-GRU ~1.3 h, THAT ~1 h, AMCS ~1.8 h
+#   -> mọi mô hình của 1 fold ~7.5 h (vừa một phiên ~12 h).
+#   Test nhanh: FOLDS = [0], mọi mô hình                          <- đang điền sẵn
+#   Đủ 4 fold: mỗi phiên 1 fold (FOLDS = [1], [2], [3]), có thể chạy song song trên các account.
+# Run chưa bắt đầu khi phiên đã chạy quá MAX_HOURS sẽ bị bỏ qua; chạy tiếp phiên sau với PREV_RESULTS
+#   (run đã có test/predictions.csv được bỏ qua).
+# Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử).
+#
+# Thư mục: results/sshar_cross_position/zscore/sshar_esp_position_c<f>_<full|resnet1d|cnn_gru|that|amcs>
+#   Ở máy: giải nén, chuyển sshar_cross_position/ thành results/v7/sshar/cross_position/ rồi  python analysis/summarize_position.py
+############################################################################
+
+
+# ============================== CELL 1 ==============================
+DATA_ROOT  = '/kaggle/input/datasets/phanvanhai/cmr-har-room2'   # thư mục chứa room_02/
+REPO_URL   = 'https://github.com/phanvanhai/wiformer.git'
+BRANCH     = 'cross_position'
+
+# ---------------- CẤU HÌNH (chỉ sửa phần này) ----------------
+FOLDS        = [0]                                                  # con của 0..3
+MODELS       = ['wiformer_v6', 'resnet1d', 'cnn_gru', 'that', 'amcs']  # chạy theo thứ tự này
+MAX_HOURS    = 11                         # không bắt đầu run mới khi phiên đã chạy quá số giờ này
+EXTRA        = ''                         # vd '--epochs 1' để chạy thử
+PREV_RESULTS = ''                         # vd '/kaggle/input/<output-phien-truoc>/results/sshar_cross_position'
+# -------------------------------------------------------------
+
+ALL_MODELS = ('wiformer_v6', 'resnet1d', 'cnn_gru', 'that', 'amcs')
+RUN_NAME = {'wiformer_v6': 'full'}        # WiFormer: tên run như các thí nghiệm khác (..._full)
+assert FOLDS and all(f in range(4) for f in FOLDS), 'FOLDS: các fold trong 0..3'
+assert MODELS and all(m in ALL_MODELS for m in MODELS), f'MODELS: con của {ALL_MODELS}'
+import re
+RUN_TAG = 'fold' + '-'.join(map(str, FOLDS)) + '_' + '-'.join(RUN_NAME.get(m, m) for m in MODELS)
+if EXTRA:                                 # cờ thêm ghi vào tên, vd '--epochs 1' -> '_x-epochs-1'
+    RUN_TAG += '_x-' + re.sub(r'[^A-Za-z0-9_.]+', '-', EXTRA.replace('--', ' ').strip())
+print(f'FOLDS = {FOLDS} | MODELS = {MODELS} | EXTRA = {EXTRA or "-"} | RUN_TAG = {RUN_TAG}')
+
+import os, subprocess, shutil, shlex, time
+from pathlib import Path
+T_START = time.time()
+CODE_DIR, OUTPUT = '/kaggle/working/cmr_har_code', '/kaggle/working'
+assert Path(DATA_ROOT, 'room_02').is_dir(), f'Không thấy {DATA_ROOT}/room_02: kiểm tra Add Input'
+print('DATA_ROOT =', DATA_ROOT, sorted(os.listdir(DATA_ROOT))[:10])
+
+subprocess.run(['rm', '-rf', CODE_DIR], check=True)
+subprocess.run(['git', 'clone', '--depth', '1', '-b', BRANCH, REPO_URL, CODE_DIR], check=True)
+!cd {CODE_DIR} && git log -1 --format='commit %h | %ci | %s'
+!pip install -q einops thop timm
+
+
+# ============================== CELL 2 ==============================
+import json
+
+def run(cmd):
+    print('$', ' '.join(cmd), flush=True)
+    proc = subprocess.Popen(cmd, cwd=CODE_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    for line in proc.stdout:
+        print(line, end='', flush=True)
+    return proc.wait()
+
+RESULT_BASE = f'{OUTPUT}/results/sshar_cross_position/zscore'
+os.makedirs(RESULT_BASE, exist_ok=True)
+if PREV_RESULTS and Path(PREV_RESULTS).is_dir():          # run đã xong (có test/predictions.csv) được bỏ qua
+    shutil.copytree(PREV_RESULTS, f'{OUTPUT}/results/sshar_cross_position', dirs_exist_ok=True)
+
+TRAIN = ['--epochs', '100', '--batch_size', '32', '--lr', '1e-3', '--optimizer', 'adam', '--weight_decay', '0',
+         '--warmup_epochs', '5', '--scheduler', 'cosineannealinglr', '--patience', '0', '--seed', '42',
+         '--sshar_norm', 'sample']
+jobs = [(f'sshar_esp_position_c{f}_{RUN_NAME.get(m, m)}', m, f) for f in FOLDS for m in MODELS]
+
+def zip_results():
+    z = shutil.make_archive(f'{OUTPUT}/results_position_{RUN_TAG}', 'zip', f'{OUTPUT}/results', 'sshar_cross_position')
+    print(z, f'{os.path.getsize(z) / 1e6:.1f} MB', flush=True)
+
+done, failed, skipped = [], [], []
+for name, model, fold in jobs:
+    run_dir = Path(RESULT_BASE, name)
+    if (run_dir / 'test' / 'predictions.csv').exists():
+        print(f'[skip] {name}: đã có kết quả', flush=True)
+        done.append(name)
+        continue
+    hours = (time.time() - T_START) / 3600
+    if hours > MAX_HOURS:
+        print(f'[stop] đã chạy {hours:.2f} h > MAX_HOURS = {MAX_HOURS}: không bắt đầu {name}', flush=True)
+        skipped.append(name)
+        continue
+    extra_model = ['--v6_ablation', 'full'] if model == 'wiformer_v6' else []
+    t = time.time()
+    rc = run(['python', '-u', 'main.py', '--dataset', 'sshar_esp', '--model', model, '--data_root', DATA_ROOT,
+              '--split_mode', 'position', '--case_split', str(fold), *TRAIN, *extra_model,
+              '--result_root', RESULT_BASE, '--run_dir', name, *shlex.split(EXTRA)])
+    ok = rc == 0 and (run_dir / 'test' / 'predictions.csv').exists()
+    print(f'[{"done" if ok else "FAILED"}] {name}: {(time.time() - t) / 3600:.2f} h', flush=True)
+    (done if ok else failed).append(name)
+    zip_results()                                        # lưu sau mỗi run, kể cả khi lỗi
+
+print(f'\nTotal time: {(time.time() - T_START) / 3600:.2f} h')
+print('Xong   :', done or '-')
+print('Lỗi    :', failed or '-')
+print('Chưa chạy (hết giờ):', skipped or '-')
+
+# Kiểm tra cấu hình mọi run
+KEYS = ['dataset', 'split_mode', 'case_split', 'sshar_norm', 'model', 'v6_ablation', 'epochs', 'batch_size', 'lr',
+        'warmup_epochs', 'scheduler', 'patience', 'seed']
+for cfg in sorted(Path(RESULT_BASE).glob('*/config.json')):
+    c = json.loads(cfg.read_text())
+    flag = 'OK' if c.get('split_mode') == 'position' and c.get('sshar_norm') == 'sample' else 'SAI SPLIT / NORM!'
+    print(f'[{flag}] {cfg.parent.name}: ' + ' '.join(f'{k}={c.get(k)}' for k in KEYS))
+
+!cd {CODE_DIR} && python analysis/summarize_position.py --root {OUTPUT}/results/sshar_cross_position
+zip_results()
+shutil.rmtree(CODE_DIR, ignore_errors=True)
