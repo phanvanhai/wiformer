@@ -11,7 +11,7 @@ accuracy per fold with the gap of WiFormer to the best baseline of that fold.
 Output: <root>/summary_position.{md,csv}
 
 Usage:
-  python summarize_position.py [--root results/v7/sshar/cross_position]
+  python analysis/summarize_position.py [--root results/v7/sshar/cross_position]
 """
 
 import argparse
@@ -22,6 +22,8 @@ import re
 
 import numpy as np
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root (datasets, models)
 from datasets import POSITION_FOLDS
 from summarize_baselines import macro_f1
 from summarize_folds import STATIC, fmt_ms, read_preds

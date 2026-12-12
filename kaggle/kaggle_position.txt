@@ -21,7 +21,7 @@
 # Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử).
 #
 # Thư mục: results/sshar_cross_position/zscore/sshar_esp_position_c<f>_<full|resnet1d|cnn_gru|that|amcs>
-#   Ở máy: giải nén, chuyển sshar_cross_position/ thành results/v7/sshar/cross_position/ rồi  python summarize_position.py
+#   Ở máy: giải nén, chuyển sshar_cross_position/ thành results/v7/sshar/cross_position/ rồi  python analysis/summarize_position.py
 ############################################################################
 
 
@@ -120,6 +120,6 @@ for cfg in sorted(Path(RESULT_BASE).glob('*/config.json')):
     flag = 'OK' if c.get('split_mode') == 'position' and c.get('sshar_norm') == 'sample' else 'SAI SPLIT / NORM!'
     print(f'[{flag}] {cfg.parent.name}: ' + ' '.join(f'{k}={c.get(k)}' for k in KEYS))
 
-!cd {CODE_DIR} && python summarize_position.py --root {OUTPUT}/results/sshar_cross_position
+!cd {CODE_DIR} && python analysis/summarize_position.py --root {OUTPUT}/results/sshar_cross_position
 zip_results()
 shutil.rmtree(CODE_DIR, ignore_errors=True)

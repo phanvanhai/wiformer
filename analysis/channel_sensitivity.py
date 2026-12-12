@@ -15,7 +15,7 @@ W = 64, stride 32 -> K = 30 moments), channel activity e[c, k] = std of the wind
 Active moments = the half of the moments with the highest mean activity (motion), per sample.
 
 Usage
-  python channel_sensitivity.py --data <folder with room_02/> --per 30 --out results/v7/sshar/cross_user/summary
+  python analysis/channel_sensitivity.py --data <folder with room_02/> --per 30 --out results/v7/sshar/cross_user/summary
 """
 import argparse
 import os

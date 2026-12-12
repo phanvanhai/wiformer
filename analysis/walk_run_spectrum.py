@@ -7,7 +7,7 @@ windows W = 64, stride 32, minus window mean, periodic Hann, log1p|rfft| without
 mean over (rx, sub, window); centroid of (spectrum - min).
 
 Usage
-  python walk_run_spectrum.py --data <sshar_amp_interp folder with room_01/ room_02/> --out results/v7/sshar/cross_user/summary
+  python analysis/walk_run_spectrum.py --data <sshar_amp_interp folder with room_01/ room_02/> --out results/v7/sshar/cross_user/summary
 """
 import argparse
 import os

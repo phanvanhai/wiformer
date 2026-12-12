@@ -167,6 +167,6 @@ for cfg in sorted(Path(RESULT_BASE).glob('*/*/config.json')):
     print(f'{cfg.parent.parent.name}/{cfg.parent.name}: ' + ' '.join(f'{k}={c.get(k)}' for k in KEYS))
 
 # Bảng tổng hợp (test + cảnh 2-4) của các run có trong thư mục
-!cd {CODE_DIR} && python summarize_xrf55.py --root {RESULT_BASE}
+!cd {CODE_DIR} && python analysis/summarize_xrf55.py --root {RESULT_BASE}
 zip_results()
 shutil.rmtree(CODE_DIR, ignore_errors=True)

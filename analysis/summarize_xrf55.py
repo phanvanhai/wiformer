@@ -12,7 +12,7 @@ Table 2, zero-shot scenes 2-4 (new environment, no retraining): accuracy per sce
   (scenes 2-4 reuse scene-1 IDs, different recordings).
 Output: <root>/summary_table.{md,csv}
 
-Usage: python summarize_xrf55.py --root results/v7/xrf55/cross_user [--models ...]
+Usage: python analysis/summarize_xrf55.py --root results/v7/xrf55/cross_user [--models ...]
 """
 
 import argparse

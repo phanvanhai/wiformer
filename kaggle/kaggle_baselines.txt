@@ -160,8 +160,8 @@ for cfg in sorted(Path(RESULT_BASE).glob('*/*/config.json')):
 
 # Bảng tổng hợp các run của phiên này (WiFormer không có ở đây -> chạy summarize_baselines.py ở máy)
 if DATASET == 'sshar_esp' and SPLIT == 'position':
-    !cd {CODE_DIR} && python summarize_position.py --root {RESULT_BASE}
+    !cd {CODE_DIR} && python analysis/summarize_position.py --root {RESULT_BASE}
 else:
-    !cd {CODE_DIR} && python summarize_baselines.py --dataset {DATASET} --baselines_root {RESULT_BASE} --wiformer_root /nonexistent --models {' '.join(MODELS)}
+    !cd {CODE_DIR} && python analysis/summarize_baselines.py --dataset {DATASET} --baselines_root {RESULT_BASE} --wiformer_root /nonexistent --models {' '.join(MODELS)}
 zip_results()
 shutil.rmtree(CODE_DIR, ignore_errors=True)

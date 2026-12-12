@@ -17,7 +17,7 @@ Outputs
   <out>/rx_drop_summary.{md,csv} mean ± std over folds, per model / method / subset, test and scenes 2-4
 
 Usage
-  python eval_rx_drop.py --root results/v7/xrf55/cross_user/sample --data_root <xrf55 roots> \
+  python analysis/eval_rx_drop.py --root results/v7/xrf55/cross_user/sample --data_root <xrf55 roots> \
       --out results/v7/xrf55/rx_ablation [--models wiformer_v6 resnet1d cnn_gru] [--folds 0 1 2 3 4]
 """
 
@@ -32,6 +32,8 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root (datasets, models)
 import datasets as D
 from models import get_model
 from summarize_folds import fmt_ms

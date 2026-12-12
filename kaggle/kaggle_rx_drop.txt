@@ -55,7 +55,7 @@ for f in FOLDS:
             if (src / fn).exists():
                 shutil.copy(src / fn, dst / fn)
 
-cmd = ['python', '-u', 'eval_rx_drop.py', '--root', RUNS_DIR, '--data_root', XRF_ROOTS, '--out', OUT_DIR,
+cmd = ['python', '-u', 'analysis/eval_rx_drop.py', '--root', RUNS_DIR, '--data_root', XRF_ROOTS, '--out', OUT_DIR,
        '--models', *MODELS, '--folds', *map(str, FOLDS)]
 print('$', ' '.join(cmd), flush=True)
 proc = subprocess.Popen(cmd, cwd=CODE_DIR, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

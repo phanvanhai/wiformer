@@ -8,7 +8,7 @@ plot_v5_figures.py - figures for the WiFormer v5 slides (SSHAR-ESP, cross-user 5
    (from summary/walk_run_centroid.csv), with the run recall of full -> slow runners = walk/run errors.
 
 Usage
-  python plot_v5_figures.py --root results/v7/sshar/cross_user/zscore --data_root <folder with room_02/>
+  python analysis/plot_v5_figures.py --root results/v7/sshar/cross_user/zscore --data_root <folder with room_02/>
 """
 
 import argparse

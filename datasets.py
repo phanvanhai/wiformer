@@ -46,7 +46,7 @@ def _check_split_mode(split_mode):
     return split_mode
 
 
-# ---- SSHAR: fixed train/val/test rules (SSHAR_ESP_protocol.md, 6:2:2) ----
+# ---- SSHAR: fixed train/val/test rules (docs/notes/SSHAR_ESP_protocol.md, 6:2:2) ----
 # repeat and user both give 3840 / 1280 / 1280 samples.
 SSHAR_ALL_SUBJECTS = [1, 2, 3, 4, 9, 10, 11, 12, 13, 14]
 # Cross-user 5-fold: the 10 subjects form 5 disjoint pairs. Fold f: test = pair f,

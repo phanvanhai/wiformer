@@ -20,8 +20,8 @@ gets the run's loader normalisation inside BaselineWrapper; minmax_train uses th
 of the fold in the training room (--stats_root = folder with only room_02/), as during training.
 
 Usage
-  python eval_transfer.py --root results/v7/sshar/cross_user/zscore --variant full --data_root <folder with room_01/> --tag room01
-  python eval_transfer.py --root results/v7/sshar/cross_user/baselines/minmax --variant resnet1d       --data_root <folder with room_01/> --stats_root <folder with room_02/> --tag room01
+  python analysis/eval_transfer.py --root results/v7/sshar/cross_user/zscore --variant full --data_root <folder with room_01/> --tag room01
+  python analysis/eval_transfer.py --root results/v7/sshar/cross_user/baselines/minmax --variant resnet1d       --data_root <folder with room_01/> --stats_root <folder with room_02/> --tag room01
 """
 
 import argparse
@@ -34,6 +34,8 @@ import pandas as pd
 import torch
 from torch.utils.data import ConcatDataset, DataLoader
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root (datasets, models)
 import datasets as D
 from metrics import CLASS_NAMES
 from models.wiformer_v5 import WiFormerV5

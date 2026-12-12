@@ -8,7 +8,7 @@ R1 (retrained with fewer RX): <rx_root>/rx<k...>/sample/xrf55_user_c<f>_<model>,
 R2 (RX lost at test time, no retraining): <rx_root>/rx_drop_summary.md of eval_rx_drop.py is appended if present.
 Output: <rx_root>/summary_rx.md
 
-Usage: python summarize_rx.py [--rx_root results/v7/xrf55/rx_ablation] [--x1_root results/v7/xrf55/cross_user]
+Usage: python analysis/summarize_rx.py [--rx_root results/v7/xrf55/rx_ablation] [--x1_root results/v7/xrf55/cross_user]
 """
 
 import argparse

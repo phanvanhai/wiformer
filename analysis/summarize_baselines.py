@@ -15,7 +15,7 @@ Missing folds are listed. Output: <baselines_root>/summary_table.{md,csv}
 paper), runs <baselines_root>/<norm>/ut_har_<model>_s<seed>; WiFormer v6 = results/v7/ut_har/{minmax,zscore}_cw_5seeds.
 
 Usage:
-  python summarize_baselines.py [--baselines_root results/v7/sshar/cross_user/baselines]
+  python analysis/summarize_baselines.py [--baselines_root results/v7/sshar/cross_user/baselines]
                                 [--wiformer_root results/v7/sshar/cross_user] [--models resnet1d cnn_gru that amcs]
 """
 
