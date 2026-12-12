@@ -21,7 +21,7 @@
 # Chạy thử: EXTRA = '--epochs 1' (nhớ xoá kết quả chạy thử).
 #
 # Thư mục: results/sshar_cross_position/zscore/sshar_esp_position_c<f>_<full|resnet1d|cnn_gru|that|amcs>
-#   Ở máy: giải nén vào results/v6/ rồi  python summarize_position.py --root results/v6/sshar_cross_position
+#   Ở máy: giải nén, chuyển sshar_cross_position/ thành results/v7/sshar/cross_position/ rồi  python summarize_position.py
 ############################################################################
 
 

@@ -14,7 +14,7 @@
 # ------------------------------- v6 --------------------------------------
 # Góc nhìn = RX (anten của một RX gộp theo subcarrier); W, K, số lớp Khối 3 suy ra từ fs, T:
 #   SSHAR-ESP: 3 RX x 1 anten x 56 sub, W 64, K 30, Khối 3 6 lớp  -> GIỐNG HỆT v5: dùng lại kết quả v5
-#              (results/v5/sshar_cross_user), không cần chạy lại.
+#              (ở máy: results/v7/sshar/cross_user/zscore), không cần chạy lại.
 #   UT_HAR   : 1 RX x 3 anten x 30 sub, W 32, K 14, Khối 3 3 lớp  -> cần chạy mới.
 #
 # ---------------------------- CẤU HÌNH MẪU ----------------------------
